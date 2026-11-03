@@ -47,7 +47,7 @@ to `kubectl` / `sinfo`), so they are excluded from the demo CI matrix.
 > Provider Shim (the [`StorageApi`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/api.py)
 > ABC) instead of
 > per-test-case scripts: one [`api.py`](storage/api.py) per backend
-> subclasses `StorageApi` and a [provider manifest](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.yaml)
+> subclasses `StorageApi` and a [provider manifest](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/overlays/storage-provider-manifest.yaml)
 > declares which `api.py` to load. This repository does not ship that manifest;
 > the link points to the upstream template, which must be adapted before storage
 > runs. See [`storage/README.md`](storage/README.md) for the authoring guide.
