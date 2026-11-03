@@ -17,6 +17,38 @@ that one repository can hold several (for example one per product or version),
 each with its own registry entry. Both were generated with
 `isvctl provider scaffold`, and pass against release 1.0.0.
 
+## Standalone checks
+
+Run from this repository with Python 3.12, Bash, and `uv`:
+
+```bash
+uv run --python 3.12 --with pyyaml python tests/test_providers.py
+```
+
+The [validation workflow](.github/workflows/validate.yml) runs the same checks:
+Python and shell syntax, YAML parsing, local script paths, and
+representative stubs from both providers in demo and default failure modes.
+CI uses NVIDIA's reserved `linux-amd64-cpu4` runners and the same pinned
+`dsx-cds-tools` container as the suite's CI. It runs on pushes to `main` and
+`pull-request/<number>` branches populated by `copy-pr-bot` after vetting.
+It does not clone or install `ai-cloud-validation`. Cluster scripts are checked
+for syntax only; suite schemas, shared commands, and the storage shim API are
+validated by the consuming suite.
+
+## Suite integration and releases
+
+The dependency points from the suite to this repository. When preparing a suite
+release, select a merged commit here and update `commit:` in the suite's
+`isvctl/configs/providers-registry/example.yaml` and `showcase.yaml`. Use
+`repo_url: https://github.com/dsx-ai-factory/external-provider-example` and set
+`tested_with:` to the suite version being validated. Run the suite's integration
+checks against that commit before releasing. No suite bump or tag is needed to
+merge changes here.
+
+A green standalone check does not establish compatibility with every suite
+version. New scaffold output may refer to contracts absent from older suites;
+compatibility belongs to the suite's selected provider SHA and release checks.
+
 ## Reproducing the results
 
 The demo suites exercise unimplemented provider stubs with
@@ -57,8 +89,8 @@ Some suites need a capability, mirroring the suite's `make demo-test`:
 | `network`, `observability`, `security` | `--capability vm` |
 | `image-registry` | once with `--capability vm`, once with `--capability bare_metal` |
 
-The [validation workflow](.github/workflows/validate.yml) checks this matrix for
-both providers against the latest suite release. Kubernetes and Slurm require
+This matrix is for optional integration testing from a compatible suite checkout;
+it is separate from the standalone CI checks above. Kubernetes and Slurm require
 real clusters. Storage requires `config/storage-provider-manifest.yaml`, which
 neither example ships, so these three suites are excluded from the demo matrix.
 
