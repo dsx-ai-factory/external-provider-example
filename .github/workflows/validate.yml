@@ -10,18 +10,19 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   validate:
     name: Standalone provider checks
-    runs-on: ubuntu-latest
+    runs-on: linux-amd64-cpu4
     timeout-minutes: 10
+    container:
+      image: ghcr.io/dsx-ai-factory/dsx-cds-tools:0.2.1@sha256:be182a91313a66ec2186b7c62c6204e6604038eacd929da227ff08a5fdf34da3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
 
       - name: Check syntax, local wiring, and stub behavior
         run: uv run --python 3.12 --with pyyaml python tests/test_providers.py
