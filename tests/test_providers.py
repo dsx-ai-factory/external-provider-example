@@ -31,6 +31,8 @@ SMOKE_CASES = (
     ("bare_metal/launch_instance.py", ["--region", "demo-region", "--instance-type", "demo-gpu"]),
     ("image-registry/upload_image.py", ["--region", "demo-region", "--image-url", "https://example.invalid/demo.raw"]),
     ("network/subnet_test.py", ["--region", "demo-region", "--cidr", "192.0.2.0/24"]),
+    ("network/five_tuple_filtering_test.py", ["--region", "demo-region", "--cidr", "192.0.2.0/24"]),
+    ("network/allow_rule_approval_test.py", []),
     ("observability/nvlink_telemetry_test.py", ["--aspect", "gpu_nvlink_telemetry"]),
     ("security/api_endpoint_test.py", ["--region", "demo-region"]),
     ("storage/create_volume.py", []),
@@ -56,6 +58,7 @@ class ProviderChecks(unittest.TestCase):
 
     def test_yaml_and_local_references(self):
         for provider in PROVIDERS:
+            self.assertTrue((provider / ".scaffold-meta").is_file())
             configs = list((provider / "config").rglob("*.yaml"))
             self.assertTrue(configs, f"No configs in {provider}")
             for config in configs:
@@ -74,6 +77,13 @@ class ProviderChecks(unittest.TestCase):
                                     # Command overlays use the base config's
                                     # directory, not the overlay directory.
                                     self.assert_local_file(provider, provider / "config" / token)
+                            manifest = step.get("env", {}).get("STORAGE_PROVIDER_MANIFEST")
+                            if manifest:
+                                self.assert_local_file(provider, provider / "config" / manifest)
+                    for entry in data.get("providers", []):
+                        module = entry.get("shim", {}).get("module")
+                        if module:
+                            self.assert_local_file(provider, config.parent / module)
 
     def assert_local_file(self, provider, path):
         self.assertTrue(path.resolve().is_relative_to(provider.resolve()), f"Path escapes provider: {path}")

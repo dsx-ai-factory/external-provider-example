@@ -6,9 +6,9 @@ SPDX-License-Identifier: Apache-2.0
 # example storage shim
 
 Storage Provider Shim - one Python file per backend storage
-provider implementing the [`StorageApi`](../../../../../../isvtest/src/isvtest/core/storage_provider/api.py)
+provider implementing the [`StorageApi`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/api.py)
 ABC. Drives the storage acceptance subsets that
-the [`StorageProviderApiCheck`](../../../../../../isvtest/src/isvtest/validations/storage_provider.py)
+the [`StorageProviderApiCheck`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/validations/storage_provider.py)
 validation runs.
 
 ## The two pieces

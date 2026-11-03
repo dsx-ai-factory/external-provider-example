@@ -66,9 +66,9 @@ on NVIDIA's reserved runners for pushes to `main` and vetted
 `pull-request/<number>` branches created by `copy-pr-bot`. It has no dependency
 on a suite tag, branch, or commit. The suite release process selects and pins this
 repository's commit in its provider registry and tests compatibility there.
-Kubernetes and Slurm need real clusters; storage integration needs a provider
-manifest not included in the current scaffold. These are excluded from demo
-integration runs. Do not use real credentials for demo checks.
+Kubernetes and Slurm need real clusters and are excluded from demo integration
+runs; storage with `--capability vm` is included. Do not use real credentials for
+demo checks.
 
 The bot must be installed for this repository, and its
 [configuration](.github/copy-pr-bot.yaml) must be on the default branch to take
