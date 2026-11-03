@@ -12,7 +12,7 @@ vulnerabilities privately using the [security policy](SECURITY.md).
 ## What belongs here
 
 This repository demonstrates externally maintained providers for the
-[AI Cloud Validation Suite](https://github.com/NVIDIA/ai-cloud-validation).
+[AI Cloud Validation Suite](https://github.com/dsx-ai-factory/ai-cloud-validation).
 It contains the `example` and `showcase` provider configurations and scripts,
 plus CI that checks their compatibility with the latest suite release.
 
@@ -31,7 +31,7 @@ you ran, and the expected and actual results. Remove credentials and sensitive
 infrastructure details from logs before sharing them.
 
 For general suite questions, use the
-[upstream discussions](https://github.com/NVIDIA/ai-cloud-validation/discussions).
+[upstream discussions](https://github.com/dsx-ai-factory/ai-cloud-validation/discussions).
 
 ## Development and validation
 

@@ -7,7 +7,7 @@
 > This repository is not an NVIDIA-supported product.
 
 A living example of externally maintained providers for the
-[NVIDIA AI Cloud Validation Suite](https://github.com/NVIDIA/ai-cloud-validation).
+[NVIDIA AI Cloud Validation Suite](https://github.com/dsx-ai-factory/ai-cloud-validation).
 It shows the shape a partner repository takes: the providers' `config/` and
 `scripts/` live here, while the validation suite supplies the CLI, the suites,
 and the validation code.
@@ -40,7 +40,7 @@ path instead, from the checkout root. Here demo mode must be set by hand, and
 `--no-upload` keeps the dummy results out of the ISV Lab Service:
 
 ```bash
-git clone https://github.com/NVIDIA/ai-cloud-validation.git
+git clone https://github.com/dsx-ai-factory/ai-cloud-validation.git
 cd ai-cloud-validation
 git checkout v1.0.0
 uv sync

@@ -27,32 +27,32 @@ provider scripts against that contract.
 
 | Domain | Scripts | Contract | Provider YAML | AWS reference |
 |--------|---------|----------|---------------|---------------|
-| `iam/` | 3 | [`suites/iam.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/iam.yaml) | [`config/iam.yaml`](../config/iam.yaml) | [`providers/aws/scripts/iam/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/iam) |
-| `control-plane/` | 11 | [`suites/control-plane.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/control-plane.yaml) | [`config/control-plane.yaml`](../config/control-plane.yaml) | [`providers/aws/scripts/control-plane/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/control-plane) |
-| `vm/` | 12 | [`suites/vm.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/vm.yaml) | [`config/vm.yaml`](../config/vm.yaml) | [`providers/aws/scripts/vm/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/vm) |
-| `bare_metal/` | 14 | [`suites/bare_metal.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/bare_metal.yaml) | [`config/bare_metal.yaml`](../config/bare_metal.yaml) | [`providers/aws/scripts/bare_metal/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/bare_metal) |
-| `storage/` | 21 | [`suites/storage.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/storage.yaml) | [`config/storage.yaml`](../config/storage.yaml) | [`providers/aws/scripts/storage/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/storage) |
-| `network/` | 24 | [`suites/network.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/network.yaml) | [`config/network.yaml`](../config/network.yaml) | [`providers/aws/scripts/network/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/network) |
-| `observability/` | 5 | [`suites/observability.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/observability.yaml) | [`config/observability.yaml`](../config/observability.yaml) | [`providers/aws/scripts/observability/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/observability) |
-| `image-registry/` | 7 | [`suites/image-registry.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/image-registry.yaml) | [`config/image-registry.yaml`](../config/image-registry.yaml) | [`providers/aws/scripts/image-registry/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/image-registry) |
-| `security/` | 17 | [`suites/security.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/security.yaml) | [`config/security.yaml`](../config/security.yaml) | [`providers/aws/scripts/security/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/security), [`providers/aws/scripts/capacity/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/capacity) |
-| `k8s/` | 9 shell | [`suites/k8s.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/k8s.yaml) | [`config/k8s.yaml`](../config/k8s.yaml) | [`providers/aws/scripts/eks/`](https://github.com/NVIDIA/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/eks) |
-| `slurm/` | 2 shell | [`suites/slurm.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/slurm.yaml) | [`config/slurm.yaml`](../config/slurm.yaml) | - |
-| `breakfix/` | 14 | [`suites/bare_metal.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/bare_metal.yaml), [`suites/k8s.yaml`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/k8s.yaml) | [`config/bare_metal.yaml`](../config/bare_metal.yaml), [`config/k8s.yaml`](../config/k8s.yaml) | - |
+| `iam/` | 3 | [`suites/iam.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/iam.yaml) | [`config/iam.yaml`](../config/iam.yaml) | [`providers/aws/scripts/iam/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/iam) |
+| `control-plane/` | 11 | [`suites/control-plane.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/control-plane.yaml) | [`config/control-plane.yaml`](../config/control-plane.yaml) | [`providers/aws/scripts/control-plane/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/control-plane) |
+| `vm/` | 12 | [`suites/vm.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/vm.yaml) | [`config/vm.yaml`](../config/vm.yaml) | [`providers/aws/scripts/vm/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/vm) |
+| `bare_metal/` | 14 | [`suites/bare_metal.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/bare_metal.yaml) | [`config/bare_metal.yaml`](../config/bare_metal.yaml) | [`providers/aws/scripts/bare_metal/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/bare_metal) |
+| `storage/` | 21 | [`suites/storage.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/storage.yaml) | [`config/storage.yaml`](../config/storage.yaml) | [`providers/aws/scripts/storage/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/storage) |
+| `network/` | 24 | [`suites/network.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/network.yaml) | [`config/network.yaml`](../config/network.yaml) | [`providers/aws/scripts/network/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/network) |
+| `observability/` | 5 | [`suites/observability.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/observability.yaml) | [`config/observability.yaml`](../config/observability.yaml) | [`providers/aws/scripts/observability/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/observability) |
+| `image-registry/` | 7 | [`suites/image-registry.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/image-registry.yaml) | [`config/image-registry.yaml`](../config/image-registry.yaml) | [`providers/aws/scripts/image-registry/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/image-registry) |
+| `security/` | 17 | [`suites/security.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/security.yaml) | [`config/security.yaml`](../config/security.yaml) | [`providers/aws/scripts/security/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/security), [`providers/aws/scripts/capacity/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/capacity) |
+| `k8s/` | 9 shell | [`suites/k8s.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/k8s.yaml) | [`config/k8s.yaml`](../config/k8s.yaml) | [`providers/aws/scripts/eks/`](https://github.com/dsx-ai-factory/ai-cloud-validation/tree/main/isvctl/configs/providers/aws/scripts/eks) |
+| `slurm/` | 2 shell | [`suites/slurm.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/slurm.yaml) | [`config/slurm.yaml`](../config/slurm.yaml) | - |
+| `breakfix/` | 14 | [`suites/bare_metal.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/bare_metal.yaml), [`suites/k8s.yaml`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/k8s.yaml) | [`config/bare_metal.yaml`](../config/bare_metal.yaml), [`config/k8s.yaml`](../config/k8s.yaml) | - |
 
 The `k8s/` and `slurm/` examples drive a **real** cluster (validations shell out
 to `kubectl` / `sinfo`), so they are excluded from the demo CI matrix.
 
 > The `storage/` domain is the first to use the Storage
-> Provider Shim (the [`StorageApi`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/api.py)
+> Provider Shim (the [`StorageApi`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/api.py)
 > ABC) instead of
 > per-test-case scripts: one [`api.py`](storage/api.py) per backend
-> subclasses `StorageApi` and a [provider manifest](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.yaml)
+> subclasses `StorageApi` and a [provider manifest](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.yaml)
 > declares which `api.py` to load. This repository does not ship that manifest;
 > the link points to the upstream template, which must be adapted before storage
 > runs. See [`storage/README.md`](storage/README.md) for the authoring guide.
 
-See [`suites/README.md`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/README.md) for the per-step / per-field breakdown.
+See [`suites/README.md`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/README.md) for the per-step / per-field breakdown.
 
 ## Usage
 
@@ -115,7 +115,7 @@ Keep your provider scripts in your own repository. The AI Cloud Validation
 Suite supplies the CLI, validation suites, and validation code; your repository
 supplies the provider `config/` and `scripts/` files. Run by config path during
 development, or register a revision using the upstream
-[provider registry guide](https://github.com/NVIDIA/ai-cloud-validation/blob/main/docs/guides/provider-registry.md).
+[provider registry guide](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/docs/guides/provider-registry.md).
 
 Generate the scaffold directly into the private provider repository path you
 intend to keep:
@@ -197,6 +197,6 @@ from a real serial console log archive or retention policy query.
 ## See also
 
 - [`config/`](../config/) - the YAML wiring that invokes these scripts
-- [`suites/README.md`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/suites/README.md) - per-step breakdown and JSON field reference
-- [AWS reference](https://github.com/NVIDIA/ai-cloud-validation/blob/main/docs/references/aws.md) - working implementation of every script in this tree
-- [External Validation Guide](https://github.com/NVIDIA/ai-cloud-validation/blob/main/docs/guides/external-validation-guide.md) - writing scripts, JSON output format
+- [`suites/README.md`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/README.md) - per-step breakdown and JSON field reference
+- [AWS reference](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/docs/references/aws.md) - working implementation of every script in this tree
+- [External Validation Guide](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/docs/guides/external-validation-guide.md) - writing scripts, JSON output format
