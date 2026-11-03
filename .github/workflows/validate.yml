@@ -1,88 +1,27 @@
-name: Validate against ai-cloud-validation
+name: Validate providers
 
-# Runs every config in demo mode against the latest ai-cloud-validation release.
-# The weekly run is what catches a new release changing the suite contract.
+# Local checks only. The consuming suite validates compatibility with the
+# provider commit selected in its registry before releasing.
 on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  release:
-    name: Resolve latest release
+  validate:
+    name: Standalone provider checks
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      tag: ${{ steps.tag.outputs.tag }}
-    steps:
-      - name: Find the newest vX.Y.Z tag
-        id: tag
-        run: |
-          TAG=$(git ls-remote --tags --refs https://github.com/dsx-ai-factory/ai-cloud-validation.git \
-            | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
-          if [[ -z "$TAG" ]]; then
-            echo "::error::No vX.Y.Z release tag found in dsx-ai-factory/ai-cloud-validation."
-            exit 1
-          fi
-          echo "Latest release: $TAG"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
-  demo:
-    name: ${{ matrix.provider }} ${{ matrix.target.config }}${{ matrix.target.capability && format(' --capability {0}', matrix.target.capability) || '' }}
-    needs: release
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      # Mirrors `make demo-test` in ai-cloud-validation, for each provider in this
-      # repository. k8s and slurm need a real cluster and stay out.
-      matrix:
-        provider: [example, showcase]
-        target:
-          - {config: bare_metal}
-          - {config: control-plane}
-          - {config: iam}
-          - {config: vm}
-          - {config: image-registry, capability: vm}
-          - {config: image-registry, capability: bare_metal}
-          - {config: network, capability: vm}
-          - {config: observability, capability: vm}
-          - {config: security, capability: vm}
-          - {config: storage, capability: vm}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: dsx-ai-factory/ai-cloud-validation
-          ref: ${{ needs.release.outputs.tag }}
-          path: validation
-          persist-credentials: false
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: provider
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
 
-      - name: Install ai-cloud-validation
-        working-directory: validation
-        run: uv sync --locked
-
-      # Provider configs import suites by paths relative to the validation
-      # checkout root, so the run starts there. --no-upload keeps demo results
-      # out of the ISV Lab Service.
-      - name: Run in demo mode
-        working-directory: validation
-        env:
-          ISVCTL_DEMO_MODE: "1"
-          PROVIDER: ${{ matrix.provider }}
-          CONFIG: ${{ matrix.target.config }}
-          CAPABILITY: ${{ matrix.target.capability }}
-        run: |
-          uv run isvctl test run --no-upload -f "../provider/$PROVIDER/config/$CONFIG.yaml" ${CAPABILITY:+--capability "$CAPABILITY"}
+      - name: Check syntax, local wiring, and stub behavior
+        run: uv run --python 3.12 --with pyyaml python tests/test_providers.py

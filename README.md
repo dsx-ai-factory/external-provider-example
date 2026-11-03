@@ -15,7 +15,37 @@ and the validation code.
 It holds two providers, `example` and `showcase`, one per directory, to show
 that one repository can hold several (for example one per product or version),
 each with its own registry entry. Both were generated with
-`isvctl provider scaffold` for the 1.0.1 release.
+`isvctl provider scaffold`. This repository does not pin or require a particular
+suite release.
+
+## Standalone checks
+
+Run from this repository with Python 3.12, Bash, and `uv`:
+
+```bash
+uv run --python 3.12 --with pyyaml python tests/test_providers.py
+```
+
+The [validation workflow](.github/workflows/validate.yml) runs the same checks:
+Python and shell syntax, YAML parsing, local script and manifest paths, and
+representative stubs from both providers in demo and default failure modes.
+It does not clone or install `ai-cloud-validation`. Cluster scripts are checked
+for syntax only; suite schemas, shared commands, and the storage shim API are
+validated by the consuming suite.
+
+## Suite integration and releases
+
+The dependency points from the suite to this repository. When preparing a suite
+release, select a merged commit here and update `commit:` in the suite's
+`isvctl/configs/providers-registry/example.yaml` and `showcase.yaml`. Use
+`repo_url: https://github.com/dsx-ai-factory/external-provider-example` and set
+`tested_with:` to the suite version being validated. Run the suite's integration
+checks against that commit before releasing. No suite bump or tag is needed to
+merge changes here.
+
+A green standalone check does not establish compatibility with every suite
+version. New scaffold output may refer to contracts absent from older suites;
+compatibility belongs to the suite's selected provider SHA and release checks.
 
 ## Reproducing the results
 
@@ -34,15 +64,13 @@ uv run isvctl test run --provider example --suite vm
 
 `showcase` works the same way.
 
-To run from a 1.0.1 checkout by config path, clone this
-repository next to the checkout and pass the config path instead, from the
-checkout root. Here demo mode must be set by hand, and `--no-upload` keeps the
-dummy results out of the ISV Lab Service:
+To test this repository from the suite checkout you are preparing to release,
+clone it alongside that checkout and pass the config path from the suite root.
+Here demo mode must be set by hand, and `--no-upload` keeps the dummy results out
+of the ISV Lab Service:
 
 ```bash
-git clone https://github.com/dsx-ai-factory/ai-cloud-validation.git
-cd ai-cloud-validation
-git checkout v1.0.1
+cd /path/to/ai-cloud-validation
 uv sync
 git clone https://github.com/dsx-ai-factory/external-provider-example.git ../external-provider-example
 
@@ -57,10 +85,10 @@ Some suites need a capability, mirroring the suite's `make demo-test`:
 | `network`, `observability`, `security`, `storage` | `--capability vm` |
 | `image-registry` | once with `--capability vm`, once with `--capability bare_metal` |
 
-The [validation workflow](.github/workflows/validate.yml) checks this matrix for
-both providers against the latest suite release. Kubernetes and Slurm require
-real clusters, so those suites stay out of the demo matrix. Until v1.0.1 is
-tagged, that workflow still resolves v1.0.0 and will not match this scaffold.
+Use this matrix for both providers during suite integration testing, including
+`storage --capability vm`. The suite's `make demo-test` exercises its built-in
+provider; use the external config paths above to test this repository. Kubernetes
+and Slurm require real clusters and stay out of these demo runs.
 
 ## Layout
 

@@ -49,10 +49,10 @@ otherwise. The storage shim also has unimplemented operations. Kubernetes and
 Slurm inventory scripts query existing clusters through local tools such as
 `kubectl`, `sinfo`, and `scontrol`; demo mode does not isolate those tools.
 
-The [CI workflow](.github/workflows/validate.yml) installs the latest tagged
-AI Cloud Validation Suite and exercises a limited demo matrix with `--no-upload`.
-It excludes Kubernetes, Slurm, and storage. The configs and scripts execute with
-the permissions and environment of the invoking user or CI runner.
+The [CI workflow](.github/workflows/validate.yml) checks syntax, YAML, local paths,
+and representative stub behavior without installing the validation suite. It
+does not execute cluster scripts or the suite's validations. The configs and
+scripts execute with the permissions and environment of the invoking user or CI runner.
 
 ## Threat model
 
@@ -69,8 +69,8 @@ the permissions and environment of the invoking user or CI runner.
 - **Disclosure through results:** Cluster inventory, logs, and command output
   can reveal infrastructure details. Review output before sharing it and use
   `--no-upload` for local example runs to prevent result submission by the suite.
-- **CI dependency changes:** The workflow resolves the newest upstream release
-  and executes its dependencies and these provider scripts. Keep the runner
+- **CI code execution:** The workflow installs its check dependencies and runs
+  repository-owned tests and selected provider stubs. Keep the runner
   disposable, its token permissions minimal, and real cloud credentials out of
   demo jobs.
 

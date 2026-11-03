@@ -1,12 +1,13 @@
 # example provider configs
 
-YAML wiring that connects the provider-agnostic [validation suites](../../suites/) to
+YAML wiring that connects the provider-agnostic [validation suites](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/) to
 the [example scaffold scripts](scripts/). Each config `import:`s a
 suite and overrides the commands with paths into `scripts/`.
 
 The scripts ship with a demo-mode fallback, so these configs run end-to-end
-out of the box under `ISVCTL_DEMO_MODE=1` - that's what `make demo-test`
-exercises.
+with a compatible suite checkout under `ISVCTL_DEMO_MODE=1`. Use the external
+config paths in the [repository README](../README.md#reproducing-the-results)
+to exercise these providers; the suite's `make demo-test` runs its built-in provider.
 
 ## Configs
 
@@ -31,5 +32,5 @@ and why - remove those exclusions as your real scripts come online.
 ## See also
 
 - [`scripts/`](scripts/) - the scaffold scripts these configs invoke (start here)
-- [`../../suites/README.md`](../../suites/README.md) - per-step JSON-field breakdown
-- [AWS provider configs](../aws/) - a working reference implementation using the same pattern
+- [`../../suites/README.md`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/suites/README.md) - per-step JSON-field breakdown
+- [AWS provider configs](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/aws/) - a working reference implementation using the same pattern
