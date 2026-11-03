@@ -16,7 +16,8 @@ TODO: replace the stub below with a probe that runs inside a real pod:
    for a resource outside its policy).
 4. Remove every fixture; report anything left behind in ``cleanup_errors``.
 
-Reference implementation: ../../../aws/scripts/eks/service_account_iam.py
+Reference implementation:
+https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/aws/scripts/eks/service_account_iam.py
 """
 
 from __future__ import annotations
