@@ -14,8 +14,9 @@ and the validation code.
 
 It holds two providers, `example` and `showcase`, one per directory, to show
 that one repository can hold several (for example one per product or version),
-each with its own registry entry. Both were generated with
-`isvctl provider scaffold`, and pass against release 1.0.0.
+each with its own registry entry. Both were regenerated with
+`isvctl provider scaffold` from suite commit `25fc976` on `main`
+(eight commits after v1.0.0), which is the scaffold for the 1.1 release.
 
 ## Reproducing the results
 
@@ -34,17 +35,17 @@ uv run isvctl test run --provider example --suite vm
 
 `showcase` works the same way.
 
-Release 1.0.0 includes the registry. To run from a checkout of that tag by
-config path, clone this repository next to the checkout and pass the config
-path instead, from the checkout root. Here demo mode must be set by hand, and
-`--no-upload` keeps the dummy results out of the ISV Lab Service:
+To run from a checkout of that suite commit by config path, clone this
+repository next to the checkout and pass the config path instead, from the
+checkout root. Here demo mode must be set by hand, and `--no-upload` keeps the
+dummy results out of the ISV Lab Service:
 
 ```bash
 git clone https://github.com/dsx-ai-factory/ai-cloud-validation.git
 cd ai-cloud-validation
-git checkout v1.0.0
+git checkout 25fc976
 uv sync
-git clone https://github.com/abegnoche/external-provider-example.git ../external-provider-example
+git clone https://github.com/dsx-ai-factory/external-provider-example.git ../external-provider-example
 
 ISVCTL_DEMO_MODE=1 uv run isvctl test run --no-upload -f ../external-provider-example/example/config/vm.yaml
 ```
@@ -54,13 +55,13 @@ Some suites need a capability, mirroring the suite's `make demo-test`:
 | Suite | Extra flags |
 | --- | --- |
 | `bare_metal`, `control-plane`, `iam`, `vm` | none |
-| `network`, `observability`, `security` | `--capability vm` |
+| `network`, `observability`, `security`, `storage` | `--capability vm` |
 | `image-registry` | once with `--capability vm`, once with `--capability bare_metal` |
 
 The [validation workflow](.github/workflows/validate.yml) checks this matrix for
 both providers against the latest suite release. Kubernetes and Slurm require
-real clusters. Storage requires `config/storage-provider-manifest.yaml`, which
-neither example ships, so these three suites are excluded from the demo matrix.
+real clusters, so those suites stay out of the demo matrix. Until v1.1.0 is
+tagged, that workflow still resolves v1.0.0 and will not match this scaffold.
 
 ## Layout
 
@@ -76,8 +77,7 @@ Each provider directory (`example/`, `showcase/`) contains:
 - [Code of Conduct](CODE_OF_CONDUCT.md) - community standards and reporting conduct issues.
 - [Security](SECURITY.md) - private vulnerability reporting and execution assumptions.
 
-This repository is currently hosted under `abegnoche`; a transfer to the NVIDIA
-organization is planned. The clone URL above reflects its current location.
+This repository is `dsx-ai-factory/external-provider-example`.
 
 ## License
 

@@ -41,8 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       # Mirrors `make demo-test` in ai-cloud-validation, for each provider in this
-      # repository. storage is left out: its config needs
-      # config/storage-provider-manifest.yaml, which these providers do not ship.
+      # repository. k8s and slurm need a real cluster and stay out.
       matrix:
         provider: [example, showcase]
         target:
@@ -55,6 +54,7 @@ jobs:
           - {config: network, capability: vm}
           - {config: observability, capability: vm}
           - {config: security, capability: vm}
+          - {config: storage, capability: vm}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
