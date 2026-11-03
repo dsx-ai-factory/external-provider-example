@@ -6,9 +6,9 @@ SPDX-License-Identifier: Apache-2.0
 # showcase storage shim
 
 Storage Provider Shim - one Python file per backend storage
-provider implementing the [`StorageApi`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/api.py)
+provider implementing the [`StorageApi`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/api.py)
 ABC. Drives the storage acceptance subsets that
-the [`StorageProviderApiCheck`](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvtest/src/isvtest/validations/storage_provider.py)
+the [`StorageProviderApiCheck`](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/validations/storage_provider.py)
 validation runs.
 
 ## The two pieces
@@ -70,8 +70,8 @@ config cannot run as-is and is excluded from demo CI. To implement storage,
 start from the upstream templates, place your manifest in this provider's
 `config/` directory, and adapt its identity and shim path:
 
-- [Blank manifest template](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.yaml)
-- [Populated manifest example](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.example.yaml)
+- [Blank manifest template](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.yaml)
+- [Populated manifest example](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.example.yaml)
 
 The schema is `isvctl/schemas/storage-provider-manifest.schema.json`.
 `v1alpha1` manifests still load.
@@ -163,5 +163,5 @@ ISVCTL_DEMO_MODE=1 \
 Keep the implemented shim and its configured manifest together in your provider
 repository. Supply credentials through your deployment's secret management;
 do not commit credentials or include them in example output. See the upstream
-[Storage Provider API guide](https://github.com/NVIDIA/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/README.md)
+[Storage Provider API guide](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvtest/src/isvtest/core/storage_provider/README.md)
 for the contract and integration details.

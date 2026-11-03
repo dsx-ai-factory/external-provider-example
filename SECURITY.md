@@ -14,7 +14,7 @@ security or compliance.
 
 **Do not disclose vulnerabilities in public issues, pull requests, or discussions.**
 This project follows the NVIDIA reporting channels used by
-[AI Cloud Validation Suite](https://github.com/NVIDIA/ai-cloud-validation/blob/main/SECURITY.md):
+[AI Cloud Validation Suite](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/SECURITY.md):
 
 - **Web (preferred):** [NVIDIA Product Security](https://www.nvidia.com/en-us/security/).
 - **Email:** <psirt@nvidia.com>. Use the

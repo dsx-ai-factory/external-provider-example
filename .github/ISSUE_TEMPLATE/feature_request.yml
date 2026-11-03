@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Search existing issues first. CLI, validation-contract, and registry changes
-        belong in NVIDIA/ai-cloud-validation. Keep real provider implementations in
+        belong in dsx-ai-factory/ai-cloud-validation. Keep real provider implementations in
         their own repositories.
   - type: textarea
     id: problem
