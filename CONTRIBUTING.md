@@ -62,12 +62,21 @@ tests its pinned revision instead of your working tree. For other suites, use
 the capability flags listed in the [README](README.md#reproducing-the-results).
 
 The [validation workflow](.github/workflows/validate.yml) runs standalone checks
-on pull requests, pushes to `main`, and manual dispatch. It has no dependency on
-a suite tag, branch, or commit. The suite release process selects and pins this
+on NVIDIA's reserved runners for pushes to `main` and vetted
+`pull-request/<number>` branches created by `copy-pr-bot`. It has no dependency
+on a suite tag, branch, or commit. The suite release process selects and pins this
 repository's commit in its provider registry and tests compatibility there.
 Kubernetes and Slurm need real clusters and are excluded from demo integration
 runs; storage with `--capability vm` is included. Do not use real credentials for
 demo checks.
+
+The bot must be installed for this repository, and its
+[configuration](.github/copy-pr-bot.yaml) must be on the default branch to take
+effect. Branch rules must allow the bot to create and update its copied branches;
+give the app an always-allow bypass on the branch-creation ruleset. PRs requiring
+manual vetting need an authorized NVIDIA employee to review the changes and
+comment `/ok to test <full-head-SHA>`. See the
+[copy-pr-bot guide](https://docs.gha-runners.nvidia.com/platform/apps/copy-pr-bot/).
 
 When editing scripts or configurations:
 

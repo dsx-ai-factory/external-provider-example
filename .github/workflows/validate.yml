@@ -1,12 +1,13 @@
 name: Validate providers
 
-# Local checks only. The consuming suite validates compatibility with the
-# provider commit selected in its registry before releasing.
+# copy-pr-bot copies vetted PR commits to pull-request/<number>. Only run on
+# those pushes and main when using NVIDIA runners. The consuming suite checks
+# compatibility with the provider commit selected in its registry.
 on:
   push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
+    branches:
+      - main
+      - "pull-request/[0-9]+"
 
 permissions:
   contents: read

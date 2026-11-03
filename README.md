@@ -30,7 +30,8 @@ The [validation workflow](.github/workflows/validate.yml) runs the same checks:
 Python and shell syntax, YAML parsing, local script and manifest paths, and
 representative stubs from both providers in demo and default failure modes.
 CI uses NVIDIA's reserved `linux-amd64-cpu4` runners and the same pinned
-`dsx-cds-tools` container as the suite's CI.
+`dsx-cds-tools` container as the suite's CI. It runs on pushes to `main` and
+`pull-request/<number>` branches populated by `copy-pr-bot` after vetting.
 It does not clone or install `ai-cloud-validation`. Cluster scripts are checked
 for syntax only; suite schemas, shared commands, and the storage shim API are
 validated by the consuming suite.
