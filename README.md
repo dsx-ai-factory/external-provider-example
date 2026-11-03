@@ -14,9 +14,8 @@ and the validation code.
 
 It holds two providers, `example` and `showcase`, one per directory, to show
 that one repository can hold several (for example one per product or version),
-each with its own registry entry. Both were regenerated with
-`isvctl provider scaffold` from suite commit `25fc976` on `main`
-(eight commits after v1.0.0), which is the scaffold for the 1.1 release.
+each with its own registry entry. Both were generated with
+`isvctl provider scaffold` for the 1.0.1 release.
 
 ## Reproducing the results
 
@@ -35,7 +34,7 @@ uv run isvctl test run --provider example --suite vm
 
 `showcase` works the same way.
 
-To run from a checkout of that suite commit by config path, clone this
+To run from a 1.0.1 checkout by config path, clone this
 repository next to the checkout and pass the config path instead, from the
 checkout root. Here demo mode must be set by hand, and `--no-upload` keeps the
 dummy results out of the ISV Lab Service:
@@ -43,7 +42,7 @@ dummy results out of the ISV Lab Service:
 ```bash
 git clone https://github.com/dsx-ai-factory/ai-cloud-validation.git
 cd ai-cloud-validation
-git checkout 25fc976
+git checkout v1.0.1
 uv sync
 git clone https://github.com/dsx-ai-factory/external-provider-example.git ../external-provider-example
 
@@ -60,7 +59,7 @@ Some suites need a capability, mirroring the suite's `make demo-test`:
 
 The [validation workflow](.github/workflows/validate.yml) checks this matrix for
 both providers against the latest suite release. Kubernetes and Slurm require
-real clusters, so those suites stay out of the demo matrix. Until v1.1.0 is
+real clusters, so those suites stay out of the demo matrix. Until v1.0.1 is
 tagged, that workflow still resolves v1.0.0 and will not match this scaffold.
 
 ## Layout
