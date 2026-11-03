@@ -70,8 +70,8 @@ config cannot run as-is and is excluded from demo CI. To implement storage,
 start from the upstream templates, place your manifest in this provider's
 `config/` directory, and adapt its identity and shim path:
 
-- [Blank manifest template](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.yaml)
-- [Populated manifest example](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/storage-provider-manifest.example.yaml)
+- [Blank manifest template](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/overlays/storage-provider-manifest.yaml)
+- [Populated manifest example](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/isvctl/configs/providers/my-isv/config/overlays/storage-provider-manifest.example.yaml)
 
 The schema is `isvctl/schemas/storage-provider-manifest.schema.json`.
 `v1alpha1` manifests still load.
