@@ -14,7 +14,7 @@ vulnerabilities privately using the [security policy](SECURITY.md).
 This repository demonstrates externally maintained providers for the
 [AI Cloud Validation Suite](https://github.com/NVIDIA/ai-cloud-validation).
 It contains the `example` and `showcase` provider configurations and scripts,
-plus CI that checks their compatibility with the latest suite release.
+plus standalone CI that checks their local integrity and stub behavior.
 
 Improvements to these examples, their documentation, and compatibility checks
 belong here. Changes to the CLI, validation contracts, or provider registry belong
@@ -35,11 +35,18 @@ For general suite questions, use the
 
 ## Development and validation
 
-Fork this repository and create a branch from `main`. Follow the
-[README setup instructions](README.md#reproducing-the-results) to place it beside
-an `ai-cloud-validation` checkout and install that checkout's dependencies with
-`uv sync`. Run commands from the **validation checkout root**; this repository
-does not have its own Python package, Makefile, or pre-commit configuration.
+Fork this repository and create a branch from `main`. Run the standalone checks
+from this repository; no validation suite checkout is needed:
+
+```bash
+uv run --python 3.12 --with pyyaml python tests/test_providers.py
+```
+
+These checks cover syntax, YAML and local paths, and representative stub success
+and failure behavior. They do not evaluate the suite's schemas or validations.
+For integration testing, follow the [README](README.md#reproducing-the-results)
+and run commands from the **validation checkout root** with its dependencies
+installed using `uv sync`.
 
 For example, check changes to the VM wiring with:
 
@@ -54,11 +61,22 @@ Use the local config paths above when testing edits; fetching a registry entry
 tests its pinned revision instead of your working tree. For other suites, use
 the capability flags listed in the [README](README.md#reproducing-the-results).
 
-The [validation workflow](.github/workflows/validate.yml) defines the full demo
-matrix and runs on pull requests, pushes to `main`, and a weekly schedule. It
-tests both providers against the newest `vX.Y.Z` tag. Kubernetes and Slurm need
-real clusters; storage needs a manifest that these examples do not ship. They
-are excluded from the demo matrix. Do not use real credentials for demo checks.
+The [validation workflow](.github/workflows/validate.yml) runs standalone checks
+on NVIDIA's reserved runners for pushes to `main` and vetted
+`pull-request/<number>` branches created by `copy-pr-bot`. It has no dependency
+on a suite tag, branch, or commit. The suite release process selects and pins this
+repository's commit in its provider registry and tests compatibility there.
+Kubernetes and Slurm need real clusters; storage integration needs a provider
+manifest not included in the current scaffold. These are excluded from demo
+integration runs. Do not use real credentials for demo checks.
+
+The bot must be installed for this repository, and its
+[configuration](.github/copy-pr-bot.yaml) must be on the default branch to take
+effect. Branch rules must allow the bot to create and update its copied branches;
+give the app an always-allow bypass on the branch-creation ruleset. PRs requiring
+manual vetting need an authorized NVIDIA employee to review the changes and
+comment `/ok to test <full-head-SHA>`. See the
+[copy-pr-bot guide](https://docs.gha-runners.nvidia.com/platform/apps/copy-pr-bot/).
 
 When editing scripts or configurations:
 
