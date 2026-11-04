@@ -14,9 +14,10 @@ To check one provider:
 uv run --script tests/test_providers.py --provider example
 ```
 
-The script's [PEP 723](https://peps.python.org/pep-0723/) inline metadata selects
-Python 3.12 and pins its dependencies; `uv` manages the environment. Both CI
-workflows run this command.
+This repository's NVIDIA-hosted CI adds `--check-default-failure`; see
+[Default-failure check](#default-failure-check). The script's
+[PEP 723](https://peps.python.org/pep-0723/) inline metadata selects Python 3.12
+and pins its dependencies; `uv` manages the environment.
 
 ## What is checked
 
@@ -27,7 +28,7 @@ workflows run this command.
 | Configured CLI execution | Invalid arguments in the provider YAML, missing template inputs, and missing/empty fields from earlier steps |
 | Skipped-step references | A running step that needs output from a `skip: true` step without a `default(...)` fallback |
 | Demo behavior | Invalid JSON, incorrect exit status, missing success flag, selected missing producer fields, or failed demo evidence |
-| Default failure | An unimplemented stub reporting success with demo mode unset, `0`, or `true` |
+| Default failure (`--check-default-failure` only) | A stub reporting success with demo mode unset, `0`, or `true` |
 | Script inventory | A script with a `__main__` entry point that has neither a config step nor a CLI fixture in `EXTRA_CASES` |
 
 The command checks use whichever of the `bare_metal`, `control-plane`, `iam`,
@@ -38,9 +39,8 @@ are rendered with the suite's `ternary` and `tojson` filters, synthetic
 suite-default inputs, provider settings, and the actual JSON returned by earlier
 demo steps. Unlike the suite, a missing value fails unless the template uses
 `default(...)`; the suite silently drops some of these arguments.
-Each unimplemented stub is then checked independently in all four demo-mode
-states with the same arguments. Failure-mode outputs are never used as fixtures for later
-steps. Subprocesses receive a minimal environment and run in an empty temporary
+Each command then runs with `ISVCTL_DEMO_MODE=1`. Scripts with a `__main__`
+entry point are found from Python syntax, so quoting and spacing do not matter. Subprocesses receive a minimal environment and run in an empty temporary
 directory; this is test isolation, not an OS security sandbox.
 
 Pure stubs are exercised even when their integration step says `skip: true` or
@@ -49,15 +49,15 @@ without implementing the suite's capability selection. The test runner does
 not import suites, execute validation classes, validate named output schemas,
 or claim compatibility with a suite release.
 
-## Implemented scripts
+## Default-failure check
 
-A script counts as an unimplemented stub while its code contains a string
-starting with `Not implemented` or calls `emit_stub` from `common/stub.py`. Both
-markers and `__main__` entry points are detected from Python syntax, so quoting
-and spacing style do not matter. Once a script has neither marker, it runs only
-with `ISVCTL_DEMO_MODE=1`, so CI never executes real platform code. Keep the demo
-branch that returns synthetic output: it is what these checks exercise. The
-report lists how many scripts are implemented.
+By default, scripts run only in demo mode, so the checks never execute real
+platform code; keep the demo branch that returns synthetic output. With
+`--check-default-failure`, each command also runs with demo mode unset, `0`, and
+`true`, using the same arguments, and must fail with the scaffold's
+`Not implemented` error. That executes the non-demo code path, so use it only
+where every script is an unimplemented scaffold stub, as in this repository.
+Failure-mode outputs are never used as fixtures for later steps.
 
 ## Execution exclusions
 

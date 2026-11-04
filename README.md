@@ -108,11 +108,11 @@ without changes:
 
 - The [GitHub-hosted workflow](.github/workflows/validate-github-hosted.yml) runs
   the checks on pull requests and pushes to `main` in any repository outside
-  `dsx-ai-factory`, where the NVIDIA-hosted workflow is skipped.
+  `dsx-ai-factory`.
 - The checks find every top-level directory with `config/` and `scripts/` and
   accept any subset of the demo configs.
-- Implemented scripts run only in demo mode, so CI never calls your platform;
-  see [implemented scripts](tests/README.md#implemented-scripts).
+- Scripts run only in demo mode, so CI never calls your platform; see the
+  [default-failure check](tests/README.md#default-failure-check).
 
 Then:
 
@@ -124,7 +124,7 @@ Then:
 3. Update `.github/CODEOWNERS` and the contacts in `SECURITY.md`,
    `CODE_OF_CONDUCT.md`, and `.github/ISSUE_TEMPLATE/`.
 4. Delete `.github/copy-pr-bot.yaml` and `.github/workflows/validate.yml`; they
-   apply only to NVIDIA's runners.
+   never run outside `dsx-ai-factory`.
 5. Keep the license and copyright notices in files you copy, as Apache-2.0
    requires.
 6. Register each provider by following the registry guide.

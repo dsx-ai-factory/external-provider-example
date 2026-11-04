@@ -37,4 +37,4 @@ jobs:
       - name: Check syntax, local wiring, and stub behavior
         env:
           PROVIDER: ${{ matrix.provider }}
-        run: uv run --script tests/test_providers.py --provider "$PROVIDER"
+        run: uv run --script tests/test_providers.py --provider "$PROVIDER" --check-default-failure

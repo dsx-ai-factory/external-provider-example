@@ -68,9 +68,9 @@ container, with one job per provider. It runs for pushes to `main` and vetted
 use **Actions → Validate providers → Run workflow** on `main`; manual runs on
 other refs are skipped. It has no dependency on a suite tag, branch, or commit.
 The suite release process selects and pins this repository's commit in its
-provider registry and tests compatibility there. The
-[GitHub-hosted workflow](.github/workflows/validate-github-hosted.yml) is for
-copies of this repository outside `dsx-ai-factory` and is skipped here.
+provider registry and tests compatibility there. The GitHub-hosted workflow is
+for [copies of this repository](README.md#using-this-repository-as-a-template)
+and is skipped here.
 Kubernetes and Slurm need real clusters and are excluded from demo integration
 runs; storage with `--capability vm` is included. Do not use real credentials for
 demo checks.
