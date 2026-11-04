@@ -1,3 +1,7 @@
-# Current repository owner. Update ownership after the NVIDIA transfer and
-# confirm that the replacement owner or team has write access to this repository.
-* @abegnoche
+# GitHub CODEOWNERS file
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Rules are evaluated from top to bottom, with later rules taking precedence.
+
+# Default owners for everything in the repo
+* @dsx-ai-factory/ncp-isv-lab-maintainer

@@ -123,8 +123,8 @@ Then:
    lists what it must contain.
 3. Update `.github/CODEOWNERS` and the contacts in `SECURITY.md`,
    `CODE_OF_CONDUCT.md`, and `.github/ISSUE_TEMPLATE/`.
-4. Delete `.github/copy-pr-bot.yaml` and `.github/workflows/validate.yml`; they
-   never run outside `dsx-ai-factory`.
+4. Delete `.github/copy-pr-bot.yaml`, `.github/workflows/validate.yml`, and
+   `.github/workflows/security-suite.yml`; they never run outside `dsx-ai-factory`.
 5. Keep the license and copyright notices in files you copy, as Apache-2.0
    requires.
 6. Register each provider by following the registry guide.

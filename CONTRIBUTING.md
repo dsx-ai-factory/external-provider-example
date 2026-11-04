@@ -63,10 +63,15 @@ the capability flags listed in the [README](README.md#reproducing-the-results).
 
 The [validation workflow](.github/workflows/validate.yml) runs standalone checks
 on NVIDIA's reserved `linux-amd64-cpu4` runners in the pinned `dsx-cds-tools`
-container, with one job per provider. It runs for pushes to `main` and vetted
+container, with one job per provider, plus TruffleHog secret and CodeQL scans
+configured as in `infra-controller`. Its `Pipeline Status` job fails if any of
+them fails and is the check required to merge. The separate
+[Security Suite](.github/workflows/security-suite.yml) runs NVIDIA's central
+Pulse secret scan and CodeQL analysis, reports to the Security tab, and is not
+required to merge. Both workflows run for pushes to `main` and vetted
 `pull-request/<number>` branches created by `copy-pr-bot`. Maintainers can also
-use **Actions → Validate providers → Run workflow** on `main`; manual runs on
-other refs are skipped. It has no dependency on a suite tag, branch, or commit.
+run either workflow from **Actions** on `main`; manual runs on other refs are
+skipped. Neither depends on a suite tag, branch, or commit.
 The suite release process selects and pins this repository's commit in its
 provider registry and tests compatibility there. The GitHub-hosted workflow is
 for [copies of this repository](README.md#using-this-repository-as-a-template)
