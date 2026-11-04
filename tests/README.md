@@ -3,20 +3,20 @@
 Run both providers from the repository root:
 
 ```bash
-uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py
+uv run --script tests/test_providers.py
 ```
 
 To reproduce one CI job:
 
 ```bash
-uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py --provider example
+uv run --script tests/test_providers.py --provider example
 ```
 
-The command selects Python 3.12 and installs the versions pinned in
-`tests/requirements.txt`, including transitive dependencies. CI uses the same
-command and a separate job for each provider. The requirements file also works
-with `pip install -r tests/requirements.txt` in a Python 3.12 virtual environment;
-then run `python tests/test_providers.py`.
+The script's [PEP 723](https://peps.python.org/pep-0723/) inline metadata selects
+Python 3.12 and pins its dependencies, including transitive dependencies. `uv`
+reads that metadata and manages the script environment. CI uses the same command
+and a separate job for each provider. No separate requirements or lockfile is
+needed.
 
 ## What is checked
 
@@ -64,10 +64,10 @@ integration coverage belongs in the suite that pins this repository's SHA.
 
 ## Dependency updates
 
-Edit the exact versions in `tests/requirements.txt`, including any changed or
-new transitive dependencies, and rerun the checks for both providers. Versions
-are pinned; distribution hashes are not recorded. The suite is not a test
-dependency.
+Edit the exact versions in the inline metadata in `tests/test_providers.py`,
+including any changed or new transitive dependencies, and rerun the checks for
+both providers. Versions are pinned; distribution hashes are not recorded. The
+suite is not a test dependency.
 
 ## Manual CI runs
 

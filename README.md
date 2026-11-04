@@ -23,7 +23,7 @@ suite release.
 Run from this repository with Python 3.12, Bash, and `uv`:
 
 ```bash
-uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py
+uv run --script tests/test_providers.py
 ```
 
 The [validation workflow](.github/workflows/validate.yml) runs separate jobs for
@@ -41,8 +41,9 @@ suite's import/validation engine. Cluster modules, suite-owned commands, and the
 storage shim API remain excluded from execution. The test output reports covered
 scripts and excluded steps. See [test coverage details](tests/README.md).
 
-Test dependency versions, including transitive dependencies, are pinned in
-[`tests/requirements.txt`](tests/requirements.txt).
+Test dependency versions, including transitive dependencies, are pinned in the
+[PEP 723](https://peps.python.org/pep-0723/) inline metadata in
+[`tests/test_providers.py`](tests/test_providers.py).
 
 CI uses NVIDIA's reserved `linux-amd64-cpu4` runners and the pinned `dsx-cds-tools`
 container. It runs on pushes to `main` and branches populated by `copy-pr-bot`.

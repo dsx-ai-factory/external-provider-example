@@ -39,7 +39,7 @@ Fork this repository and create a branch from `main`. Run the standalone checks
 from this repository; no validation suite checkout is needed:
 
 ```bash
-uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py
+uv run --script tests/test_providers.py
 ```
 
 These checks cover syntax, YAML and local paths, actual configured arguments,
@@ -82,8 +82,9 @@ manual vetting need an authorized NVIDIA employee to review the changes and
 comment `/ok to test <full-head-SHA>`. See the
 [copy-pr-bot guide](https://docs.gha-runners.nvidia.com/platform/apps/copy-pr-bot/).
 
-To update check dependencies, edit the exact versions in `tests/requirements.txt`
-and rerun the checks for both providers. Keep transitive dependencies pinned too.
+To update check dependencies, edit the exact versions in the inline metadata in
+`tests/test_providers.py` and rerun the checks for both providers. Keep transitive
+dependencies pinned too.
 Do not add a validation-suite dependency to the standalone check runner.
 
 When editing scripts or configurations:
