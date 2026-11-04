@@ -1,4 +1,4 @@
-name: Validate providers
+name: CI
 
 # NVIDIA-hosted CI for dsx-ai-factory. copy-pr-bot copies vetted PR commits to
 # pull-request/<number>. Manual runs are limited to reviewed main. Suite

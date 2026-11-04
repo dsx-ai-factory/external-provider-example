@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-name: Security Suite (Pulse + CodeQL)
+name: Security
 
 on:
   push:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   security-suite:
-    name: Security Suite
+    name: Suite
     # Copies outside dsx-ai-factory have no nv-gha-runners grant, so Pulse cannot
     # reach Vault or nvcr.io there. Manual runs are limited to main, as in validate.yml.
     if: >-
