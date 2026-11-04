@@ -33,4 +33,4 @@ jobs:
       - name: Check syntax, local wiring, and stub behavior
         env:
           PROVIDER: ${{ matrix.provider }}
-        run: uv run --locked --script tests/test_providers.py --provider "$PROVIDER"
+        run: uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py --provider "$PROVIDER"

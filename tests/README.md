@@ -3,18 +3,20 @@
 Run both providers from the repository root:
 
 ```bash
-uv run --locked --script tests/test_providers.py
+uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py
 ```
 
 To reproduce one CI job:
 
 ```bash
-uv run --locked --script tests/test_providers.py --provider example
+uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py --provider example
 ```
 
-The script's inline metadata selects Python 3.12 and declares its dependencies.
-The adjacent lockfile records their resolved versions and distribution hashes.
-CI uses the same locked command and a separate job for each provider.
+The command selects Python 3.12 and installs the versions pinned in
+`tests/requirements.txt`, including transitive dependencies. CI uses the same
+command and a separate job for each provider. The requirements file also works
+with `pip install -r tests/requirements.txt` in a Python 3.12 virtual environment;
+then run `python tests/test_providers.py`.
 
 ## What is checked
 
@@ -62,15 +64,10 @@ integration coverage belongs in the suite that pins this repository's SHA.
 
 ## Dependency updates
 
-Edit the inline declarations in `test_providers.py` and run:
-
-```bash
-uv lock --script tests/test_providers.py
-```
-
-Use `--upgrade` with that command to deliberately refresh pinned package
-versions. Review and commit the lockfile, then run the locked checks. The suite
-is not a test dependency.
+Edit the exact versions in `tests/requirements.txt`, including any changed or
+new transitive dependencies, and rerun the checks for both providers. Versions
+are pinned; distribution hashes are not recorded. The suite is not a test
+dependency.
 
 ## Manual CI runs
 

@@ -1,11 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# /// script
-# requires-python = ">=3.12,<3.13"
-# dependencies = ["pyyaml", "jinja2"]
-# ///
-
 """Exercise local provider wiring without installing the validation suite.
 
 Execute the pure stubs in demo configs, using their YAML arguments and actual

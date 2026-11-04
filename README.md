@@ -23,7 +23,7 @@ suite release.
 Run from this repository with Python 3.12, Bash, and `uv`:
 
 ```bash
-uv run --locked --script tests/test_providers.py
+uv run --no-project --python 3.12 --with-requirements tests/requirements.txt python tests/test_providers.py
 ```
 
 The [validation workflow](.github/workflows/validate.yml) runs separate jobs for
@@ -41,9 +41,8 @@ suite's import/validation engine. Cluster modules, suite-owned commands, and the
 storage shim API remain excluded from execution. The test output reports covered
 scripts and excluded steps. See [test coverage details](tests/README.md).
 
-Dependencies are recorded with hashes in
-[`tests/test_providers.py.lock`](tests/test_providers.py.lock), and `--locked`
-rejects dependency changes without a matching lockfile update.
+Test dependency versions, including transitive dependencies, are pinned in
+[`tests/requirements.txt`](tests/requirements.txt).
 
 CI uses NVIDIA's reserved `linux-amd64-cpu4` runners and the pinned `dsx-cds-tools`
 container. It runs on pushes to `main` and branches populated by `copy-pr-bot`.
