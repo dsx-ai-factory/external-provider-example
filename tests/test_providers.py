@@ -362,9 +362,10 @@ class ProviderChecks(unittest.TestCase):
                 for p in scripts_dir.rglob("*.py")
                 if not deferred(p.relative_to(scripts_dir)) and is_entry_point(p)
             }
+            # Config steps may also run scripts without a guard; only unexercised entry points fail.
             self.assertEqual(
-                exercised,
-                expected,
+                expected - exercised,
+                set(),
                 "Every script with a __main__ entry point needs a config step or a CLI fixture in EXTRA_CASES",
             )
             print(
