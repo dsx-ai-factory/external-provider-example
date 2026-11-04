@@ -20,6 +20,7 @@ cluster operations remain the suite's integration responsibility.
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -28,7 +29,7 @@ import unittest
 from pathlib import Path
 
 import yaml
-from jinja2 import Environment, StrictUndefined
+from jinja2 import ChainableUndefined, Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDERS = (ROOT / "example", ROOT / "showcase")
@@ -76,8 +77,23 @@ EXTRA_CASES = (
     ),
     ("breakfix/reset_gpus.py", ["--machine-id", "demo-machine-001"]),
 )
-TEMPLATES = Environment(undefined=StrictUndefined, autoescape=False)
-TEMPLATES.filters["ternary"] = lambda condition, yes, no: yes if condition else no
+
+
+class StrictChainableUndefined(ChainableUndefined, StrictUndefined):
+    """Chain like the suite's ChainableUndefined but fail when rendered.
+
+    `steps.a.b | default(x)` works as in the suite, while a missing value
+    without a default fails instead of silently rendering as an empty string.
+    """
+
+    __slots__ = ()
+
+
+# Mirror the filters the suite registers on its argument-rendering environment.
+TEMPLATES = Environment(undefined=StrictChainableUndefined, autoescape=False)
+TEMPLATES.filters["ternary"] = lambda condition, yes, no="": yes if condition else no
+TEMPLATES.filters["tojson"] = json.dumps
+STEP_REF = re.compile(r"\bsteps\.(\w+)")
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -110,12 +126,17 @@ def render_args(args, context):
         raise TypeError("Command args must be a list of strings")
     rendered = []
     for arg in args:
-        value = TEMPLATES.from_string(str(arg)).render(context)
-        if not value and "steps." in str(arg):
-            raise AssertionError(f"Empty upstream step output in argument: {arg}")
-        # Empty optional flags are omitted, just as in the provider's CLI usage.
-        if value:
+        # Like the suite, only arguments containing a template are rendered.
+        if "{{" not in arg or "}}" not in arg:
+            rendered.append(arg)
+            continue
+        value = TEMPLATES.from_string(arg).render(context)
+        if value.strip():
             rendered.append(value)
+        # The suite drops empty optional flags, but an empty step output is an
+        # error unless the argument explicitly opts in with default(...).
+        elif "steps." in arg and "default(" not in arg:
+            raise AssertionError(f"Empty upstream step output in argument: {arg}")
     return rendered
 
 
@@ -270,6 +291,7 @@ class ProviderChecks(unittest.TestCase):
                     with self.subTest(provider=provider.name, config=name):
                         data = read_config(provider / "config" / f"{name}.yaml")
                         context = {**DEMO_INPUTS, "env": DEMO_ENV, "steps": {}}
+                        skipped = set()
                         for key, value in data.get("tests", {}).get("settings", {}).items():
                             context[key] = (
                                 TEMPLATES.from_string(value).render(context) if isinstance(value, str) else value
@@ -277,6 +299,17 @@ class ProviderChecks(unittest.TestCase):
                         for group in data["commands"].values():
                             for step in group["steps"]:
                                 with self.subTest(step=step["name"]):
+                                    # Skipped stubs still run below, so their output would
+                                    # otherwise mask a suite-side missing step reference.
+                                    if step.get("skip") is True:
+                                        skipped.add(step["name"])
+                                    else:
+                                        for arg in step.get("args", []):
+                                            refs = set(STEP_REF.findall(str(arg))) & skipped
+                                            self.assertFalse(
+                                                refs and "default(" not in str(arg),
+                                                f"Needs output from skipped step(s) {sorted(refs)}: {arg}",
+                                            )
                                     command = shlex.split(step["command"])
                                     if command == ["echo"]:
                                         deferred_steps.add(f"{name}/{step['name']}: inline echo")
