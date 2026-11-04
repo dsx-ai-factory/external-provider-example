@@ -55,26 +55,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # Full history for secret scanning
 
-      # Pull requests scan from their merge base, not only the latest push; other
-      # pushes use the push event's range.
-      - name: Compute TruffleHog scan range
-        id: scan-range
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [[ "$GITHUB_REF" == refs/heads/pull-request/* || "$GITHUB_REF" == refs/tags/* ]]; then
-            bash .github/ci/resolve-secret-scan-range.sh >> "$GITHUB_OUTPUT"
-          else
-            echo "base=$BEFORE" >> "$GITHUB_OUTPUT"
-            echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Run TruffleHog scan
         uses: dsx-ai-factory/dsx-github-actions/.github/actions/trufflehog-scan@9a9ce3a7770a8b53d2726afa920be3276bc3ddd7
         with:
-          base: ${{ steps.scan-range.outputs.base }}
-          head: ${{ steps.scan-range.outputs.head }}
+          # A head without a base scans all history up to this commit, so a later
+          # push cannot hide an earlier secret. This repository is small enough.
+          head: ${{ github.sha }}
           extra-args: "--results=verified,unknown --only-verified"
           post-pr-comment: "false"
           fail-on-findings: "true"
