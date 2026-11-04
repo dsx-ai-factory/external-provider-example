@@ -39,11 +39,14 @@ Fork this repository and create a branch from `main`. Run the standalone checks
 from this repository; no validation suite checkout is needed:
 
 ```bash
-uv run --python 3.12 --with pyyaml python tests/test_providers.py
+uv run --locked --script tests/test_providers.py
 ```
 
-These checks cover syntax, YAML and local paths, and representative stub success
-and failure behavior. They do not evaluate the suite's schemas or validations.
+These checks cover syntax, YAML and local paths, actual configured arguments,
+step-output references, and pure stub behavior. Use `--provider example` or
+`--provider showcase` to run one provider. See [test coverage](tests/README.md)
+for the explicit exclusions. Suite schemas and capability selection are checked
+by suite integration tests.
 For integration testing, follow the [README](README.md#reproducing-the-results)
 and run commands from the **validation checkout root** with its dependencies
 installed using `uv sync`.
@@ -63,7 +66,8 @@ the capability flags listed in the [README](README.md#reproducing-the-results).
 
 The [validation workflow](.github/workflows/validate.yml) runs standalone checks
 on NVIDIA's reserved runners for pushes to `main` and vetted
-`pull-request/<number>` branches created by `copy-pr-bot`. It has no dependency
+`pull-request/<number>` branches created by `copy-pr-bot`. Maintainers can manually
+run it on `main` from the Actions tab; manual runs on other refs are skipped. It has no dependency
 on a suite tag, branch, or commit. The suite release process selects and pins this
 repository's commit in its provider registry and tests compatibility there.
 Kubernetes and Slurm need real clusters and are excluded from demo integration
@@ -77,6 +81,12 @@ give the app an always-allow bypass on the branch-creation ruleset. PRs requirin
 manual vetting need an authorized NVIDIA employee to review the changes and
 comment `/ok to test <full-head-SHA>`. See the
 [copy-pr-bot guide](https://docs.gha-runners.nvidia.com/platform/apps/copy-pr-bot/).
+
+To update check dependencies, edit the inline dependency declarations in
+`tests/test_providers.py`, then run `uv lock --script tests/test_providers.py`.
+To refresh pinned versions deliberately, use `uv lock --upgrade --script
+tests/test_providers.py`. Commit the script and lockfile together and rerun the
+checks. Do not add a validation-suite dependency to the standalone check runner.
 
 When editing scripts or configurations:
 

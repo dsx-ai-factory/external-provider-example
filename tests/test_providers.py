@@ -1,44 +1,133 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Check provider artifacts without installing or checking out the suite.
+# /// script
+# requires-python = ">=3.12,<3.13"
+# dependencies = ["pyyaml", "jinja2"]
+# ///
 
-These are local integrity and representative stub smoke checks, not suite
-schema validation or an end-to-end demo. Never execute the cluster scripts.
+"""Exercise local provider wiring without installing the validation suite.
+
+Execute the pure stubs in demo configs, using their YAML arguments and actual
+upstream step outputs. Suite imports, schemas, capability selection, and live
+cluster operations remain the suite's integration responsibility.
 """
 
+import argparse
 import json
 import os
-from pathlib import Path
 import shlex
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 import yaml
-
+from jinja2 import Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDERS = (ROOT / "example", ROOT / "showcase")
 
-# Explicit fixtures keep smoke checks independent of the suite's templates,
-# schemas, capability selection, and shared scripts. All values are synthetic.
-SMOKE_CASES = (
-    ("iam/create_user.py", []),
-    ("control-plane/check_api.py", ["--region", "demo-region"]),
-    ("vm/launch_instance.py", ["--region", "demo-region", "--instance-type", "demo-gpu"]),
-    ("bare_metal/launch_instance.py", ["--region", "demo-region", "--instance-type", "demo-gpu"]),
-    ("image-registry/upload_image.py", ["--region", "demo-region", "--image-url", "https://example.invalid/demo.raw"]),
-    ("network/subnet_test.py", ["--region", "demo-region", "--cidr", "192.0.2.0/24"]),
-    ("network/five_tuple_filtering_test.py", ["--region", "demo-region", "--cidr", "192.0.2.0/24"]),
-    ("network/allow_rule_approval_test.py", []),
-    ("observability/nvlink_telemetry_test.py", ["--aspect", "gpu_nvlink_telemetry"]),
-    ("security/api_endpoint_test.py", ["--region", "demo-region"]),
-    ("storage/create_volume.py", []),
-    ("capacity/reservation_grouping.py", ["--account-id", "demo", "--reservation-id", "demo", "--resource-count", "2"]),
-    ("breakfix/query_repair_history.py", []),
+# Exercise both VM and bare-metal local steps, including stubs marked skip in
+# integration configs. This deliberately does not reproduce capability gating.
+DEMO_CONFIGS = (
+    "bare_metal",
+    "control-plane",
+    "iam",
+    "vm",
+    "image-registry",
+    "network",
+    "observability",
+    "security",
+    "storage",
 )
+# Inputs normally supplied by suite defaults or the operator. Provider settings
+# override these, and step outputs are collected from the actual demo scripts.
+DEMO_INPUTS = {
+    "image_url": "https://example.invalid/demo.raw",
+    "image_format": "raw",
+    "teardown_flag": "",
+}
+DEMO_ENV = {
+    "IAM_SKIP_TEARDOWN": "false",
+    "VM_SKIP_TEARDOWN": "false",
+    "BLOCK_STORAGE_SKIP_TEARDOWN": "false",
+    "STORAGE_SKIP_TEARDOWN": "false",
+}
+# These modules need a real cluster or the suite API and must never be executed
+# by this harness, even if their YAML skip/requires settings change.
+DEFERRED_SCRIPTS = {
+    "storage/api.py": "imports the suite storage API",
+    "storage/csi_driver.py": "can install or delete cluster resources",
+    "storage/setup_cluster.py": "cluster lifecycle",
+    "storage/teardown_cluster.py": "cluster lifecycle",
+}
+DEFERRED_DOMAINS = {"k8s", "slurm", "common"}
+# Pure stubs not wired into the demo configs still get direct CLI coverage.
+EXTRA_CASES = (
+    (
+        "vm/describe_instance.py",
+        ["--instance-id", "dummy-vm-0001", "--region", "demo-region", "--key-file", "/tmp/dummy-key.pem"],
+    ),
+    ("breakfix/reset_gpus.py", ["--machine-id", "demo-machine-001"]),
+)
+TEMPLATES = Environment(undefined=StrictUndefined, autoescape=False)
+TEMPLATES.filters["ternary"] = lambda condition, yes, no: yes if condition else no
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """Reject duplicate YAML keys instead of silently overwriting wiring."""
+
+
+def unique_mapping(loader, node, deep=False):
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise ValueError(f"Duplicate YAML key {key!r} at line {key_node.start_mark.line + 1}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
+
+
+def read_config(path):
+    return yaml.load(path.read_text(), Loader=UniqueKeyLoader)
+
+
+def deferred(script):
+    return script.parts[0] in DEFERRED_DOMAINS or script.as_posix() in DEFERRED_SCRIPTS
+
+
+def render_args(args, context):
+    if not isinstance(args, list) or any(not isinstance(arg, str) for arg in args):
+        raise TypeError("Command args must be a list of strings")
+    rendered = []
+    for arg in args:
+        value = TEMPLATES.from_string(str(arg)).render(context)
+        if not value and "steps." in str(arg):
+            raise AssertionError(f"Empty upstream step output in argument: {arg}")
+        # Empty optional flags are omitted, just as in the provider's CLI usage.
+        if value:
+            rendered.append(value)
+    return rendered
+
+
+# Local behavioral assertions for important producers. This is not a copy of
+# the suite's output schemas; downstream argument rendering checks other fields.
+REQUIRED_STRINGS = {
+    "iam/create_user.py": ("username", "user_id"),
+    "control-plane/create_access_key.py": ("username", "access_key_id", "secret_access_key"),
+    "control-plane/create_tenant.py": ("tenant_id", "tenant_name"),
+    "vm/launch_instance.py": ("instance_id", "public_ip", "key_file", "vpc_id", "key_name"),
+    "bare_metal/launch_instance.py": ("instance_id", "public_ip", "key_file", "vpc_id", "key_name"),
+    "image-registry/upload_image.py": ("image_id", "storage_bucket"),
+    "image-registry/launch_instance.py": ("instance_id", "public_ip"),
+    "network/create_vpc.py": ("network_id", "security_group_id"),
+    "storage/create_volume.py": ("volume_id", "mount_point", "sentinel_content"),
+}
 
 
 class ProviderChecks(unittest.TestCase):
@@ -52,7 +141,7 @@ class ProviderChecks(unittest.TestCase):
             for script in (provider / "scripts").rglob("*.sh"):
                 with self.subTest(script=script.relative_to(ROOT)):
                     result = subprocess.run(
-                        ["bash", "-n", str(script)], capture_output=True, text=True, timeout=10
+                        ["bash", "-n", str(script)], capture_output=True, text=True, timeout=10, check=False
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -63,7 +152,7 @@ class ProviderChecks(unittest.TestCase):
             self.assertTrue(configs, f"No configs in {provider}")
             for config in configs:
                 with self.subTest(config=config.relative_to(ROOT)):
-                    data = yaml.safe_load(config.read_text())
+                    data = read_config(config)
                     self.assertIsInstance(data, dict)
                     # Suite imports and shared commands are supplied by the
                     # consumer. Only provider-owned paths can be checked here.
@@ -89,34 +178,146 @@ class ProviderChecks(unittest.TestCase):
         self.assertTrue(path.resolve().is_relative_to(provider.resolve()), f"Path escapes provider: {path}")
         self.assertTrue(path.is_file(), f"Missing local file: {path}")
 
-    def test_stub_success_requires_demo_mode(self):
-        # Run in an empty directory with no inherited cloud/cluster credentials.
-        # This also catches accidental dependence on the suite's working directory.
-        with tempfile.TemporaryDirectory() as workdir:
-            env = {
-                "PATH": os.defpath,
-                "HOME": workdir,
-                "PYTHONIOENCODING": "utf-8",
-                "PYTHONDONTWRITEBYTECODE": "1",
-            }
-            for provider in PROVIDERS:
-                for script, args in SMOKE_CASES:
-                    for demo in (False, True):
-                        with self.subTest(provider=provider.name, script=script, demo=demo):
-                            result = subprocess.run(
-                                [sys.executable, str(provider / "scripts" / script), *args],
-                                cwd=workdir,
-                                env={**env, **({"ISVCTL_DEMO_MODE": "1"} if demo else {})},
-                                capture_output=True,
-                                text=True,
-                                timeout=10,
+    def check_demo_payload(self, script, payload):
+        self.assertIsInstance(payload.get("platform"), str)
+        self.assertTrue(payload["platform"])
+        for field in REQUIRED_STRINGS.get(script, ()):
+            self.assertIsInstance(payload.get(field), str, f"{script}: missing/string field {field}")
+            self.assertTrue(payload[field].strip(), f"{script}: empty {field}")
+        if script in {"vm/launch_instance.py", "bare_metal/launch_instance.py", "image-registry/launch_instance.py"}:
+            self.assertEqual(payload.get("state"), "running")
+        if script == "storage/create_volume.py":
+            self.assertIsInstance(payload.get("size_gib"), int)
+            self.assertGreater(payload["size_gib"], 0)
+        if script == "network/five_tuple_filtering_test.py":
+            self.assertEqual(payload["baseline"]["result"], "connected")
+            variants = payload["variants"]
+            self.assertTrue(
+                {"protocol", "source_ip", "destination_ip", "destination_port"}
+                <= {probe["dimension"] for probe in variants}
+            )
+            self.assertTrue(all(probe["result"] == "timeout" for probe in variants))
+        if script == "network/segment_boundary_test.py":
+            self.assertEqual(payload["positive_control"]["result"], "connected")
+            flows = payload["prohibited_flows"]
+            self.assertTrue({"tcp", "icmp"} <= {probe["protocol"] for probe in flows})
+            self.assertTrue(all(probe["result"] == "timeout" for probe in flows))
+        if script == "network/allow_rule_approval_test.py":
+            self.assertTrue(payload["approval"]["record_id"])
+            self.assertEqual(payload["approval"]["status"], "approved")
+            self.assertIs(payload["effective_rule"]["effective"], True)
+            self.assertEqual(payload["approval"]["scope"], payload["effective_rule"]["scope"])
+        if script == "vm/component_key_access.py":
+            self.assertTrue({"sol_access", "network_device_access"} <= payload["tests"].keys())
+        if "tests" in payload:
+            self.assertIsInstance(payload["tests"], dict)
+            self.assertTrue(payload["tests"], f"{script}: empty demo evidence")
+            for name, result in payload["tests"].items():
+                self.assertIsInstance(result, dict, name)
+                if result.get("skipped") is True:
+                    self.assertTrue(result.get("skip_reason"), name)
+                else:
+                    self.assertIs(result.get("passed"), True, name)
+
+    def run_stub(self, provider, relative, args, workdir):
+        script = provider / "scripts" / relative
+        self.assert_local_file(provider, script)
+        canonical = script.resolve().relative_to((provider / "scripts").resolve())
+        self.assertFalse(deferred(canonical), f"Refusing to execute deferred module: {canonical}")
+        env = {"PATH": os.defpath, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        demo_payload = None
+        # Only the literal value 1 may enable synthetic success.
+        for mode in ("1", None, "0", "true"):
+            with self.subTest(mode=mode):
+                result = subprocess.run(
+                    [sys.executable, str(script), *args],
+                    cwd=workdir,
+                    env={**env, **({"ISVCTL_DEMO_MODE": mode} if mode is not None else {})},
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    check=False,
+                )
+                demo = mode == "1"
+                self.assertEqual(result.returncode, 0 if demo else 1, result.stderr or result.stdout)
+                payload = json.loads(result.stdout)
+                self.assertIsInstance(payload, dict)
+                self.assertIs(payload.get("success"), demo)
+                if demo:
+                    self.check_demo_payload(relative, payload)
+                    demo_payload = payload
+                else:
+                    self.assertIn("Not implemented", payload.get("error", ""))
+        self.assertIsNotNone(demo_payload, f"No valid demo output from {relative}")
+        return demo_payload
+
+    def test_provider_commands(self):
+        for provider in PROVIDERS:
+            self.assertEqual(
+                {path.stem for path in (provider / "config").glob("*.yaml")},
+                set(DEMO_CONFIGS) | {"k8s", "slurm"},
+                "Every new config needs explicit execution coverage or a documented exclusion",
+            )
+            exercised = set()
+            executions = 0
+            deferred_steps = set()
+            with tempfile.TemporaryDirectory() as workdir:
+                for name in DEMO_CONFIGS:
+                    with self.subTest(provider=provider.name, config=name):
+                        data = read_config(provider / "config" / f"{name}.yaml")
+                        context = {**DEMO_INPUTS, "env": DEMO_ENV, "steps": {}}
+                        for key, value in data.get("tests", {}).get("settings", {}).items():
+                            context[key] = (
+                                TEMPLATES.from_string(value).render(context) if isinstance(value, str) else value
                             )
-                            self.assertEqual(result.returncode, 0 if demo else 1, result.stderr or result.stdout)
-                            payload = json.loads(result.stdout)
-                            self.assertIs(payload["success"], demo)
-                            if not demo:
-                                self.assertIn("Not implemented", payload["error"])
+                        for group in data["commands"].values():
+                            for step in group["steps"]:
+                                with self.subTest(step=step["name"]):
+                                    command = shlex.split(step["command"])
+                                    if command == ["echo"]:
+                                        deferred_steps.add(f"{name}/{step['name']}: inline echo")
+                                        continue
+                                    self.assertIn(command[0], ("python", "python3"))
+                                    self.assertGreaterEqual(len(command), 2)
+                                    if command[1].startswith("isvctl/configs/shared/"):
+                                        deferred_steps.add(f"{name}/{step['name']}: suite-owned command")
+                                        continue
+                                    self.assertTrue(command[1].startswith("../scripts/"), command)
+                                    script = (provider / "config" / command[1]).resolve()
+                                    relative = script.relative_to((provider / "scripts").resolve()).as_posix()
+                                    if deferred(Path(relative)):
+                                        deferred_steps.add(f"{name}/{step['name']}: cluster/suite module")
+                                        continue
+                                    self.assertFalse(
+                                        step.get("env"), "Add explicit synthetic fixtures for step environment"
+                                    )
+                                    args = [*command[2:], *render_args(step.get("args", []), context)]
+                                    payload = self.run_stub(provider, relative, args, workdir)
+                                    context["steps"][step["name"]] = payload
+                                    exercised.add(relative)
+                                    executions += 4
+                for relative, args in EXTRA_CASES:
+                    with self.subTest(provider=provider.name, script=relative):
+                        self.run_stub(provider, relative, args, workdir)
+                        exercised.add(relative)
+                        executions += 4
+            expected = {
+                p.relative_to(provider / "scripts").as_posix()
+                for p in (provider / "scripts").rglob("*.py")
+                if not deferred(p.relative_to(provider / "scripts"))
+            }
+            self.assertEqual(exercised, expected, "Every pure stub needs a config step or explicit CLI fixture")
+            print(
+                f"{provider.name}: {len(exercised)} stub scripts, {executions} CLI runs; "
+                f"{len(deferred_steps)} suite/cluster/inline steps excluded",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("example", "showcase"), help="Check one provider (default: both)")
+    args, test_args = parser.parse_known_args()
+    if args.provider:
+        PROVIDERS = (ROOT / args.provider,)
+    unittest.main(argv=[sys.argv[0], *test_args], verbosity=2)

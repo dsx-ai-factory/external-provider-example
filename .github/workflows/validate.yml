@@ -1,13 +1,13 @@
 name: Validate providers
 
-# copy-pr-bot copies vetted PR commits to pull-request/<number>. Only run on
-# those pushes and main when using NVIDIA runners. The consuming suite checks
-# compatibility with the provider commit selected in its registry.
+# copy-pr-bot copies vetted PR commits to pull-request/<number>. Manual runs
+# are limited to reviewed main. Suite compatibility is checked by the consumer.
 on:
   push:
     branches:
       - main
       - "pull-request/[0-9]+"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,9 +15,14 @@ permissions:
 
 jobs:
   validate:
-    name: Standalone provider checks
+    name: ${{ matrix.provider }} provider checks
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: linux-amd64-cpu4
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [example, showcase]
     container:
       image: ghcr.io/dsx-ai-factory/dsx-cds-tools:0.2.1@sha256:be182a91313a66ec2186b7c62c6204e6604038eacd929da227ff08a5fdf34da3
     steps:
@@ -26,4 +31,6 @@ jobs:
           persist-credentials: false
 
       - name: Check syntax, local wiring, and stub behavior
-        run: uv run --python 3.12 --with pyyaml python tests/test_providers.py
+        env:
+          PROVIDER: ${{ matrix.provider }}
+        run: uv run --locked --script tests/test_providers.py --provider "$PROVIDER"

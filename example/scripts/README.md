@@ -61,7 +61,7 @@ See [`suites/README.md`](https://github.com/dsx-ai-factory/ai-cloud-validation/b
 From the repository root:
 
 ```bash
-uv run --python 3.12 --with pyyaml python tests/test_providers.py
+uv run --locked --script tests/test_providers.py
 ```
 
 For end-to-end demo runs of these external providers, follow the
