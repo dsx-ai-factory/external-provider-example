@@ -64,7 +64,8 @@ the capability flags listed in the [README](README.md#reproducing-the-results).
 The [validation workflow](.github/workflows/validate.yml) runs standalone checks
 on NVIDIA's reserved `linux-amd64-cpu4` runners in the pinned `dsx-cds-tools`
 container, with one job per provider, plus TruffleHog secret and CodeQL scans
-matching the suite's CI. It runs for pushes to `main` and vetted
+matching the suite's CI. Its `Pipeline Status` job fails if any of them fails
+and is the check required to merge. It runs for pushes to `main` and vetted
 `pull-request/<number>` branches created by `copy-pr-bot`. Maintainers can also
 use **Actions → Validate providers → Run workflow** on `main`; manual runs on
 other refs are skipped. It has no dependency on a suite tag, branch, or commit.
