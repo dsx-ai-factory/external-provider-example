@@ -51,11 +51,13 @@ or claim compatibility with a suite release.
 
 ## Implemented scripts
 
-A script counts as an unimplemented stub while its source contains a
-`"Not implemented` string or calls `emit_stub(` from `common/stub.py`. Once a
-script has neither, it runs only with `ISVCTL_DEMO_MODE=1`, so CI never executes
-real platform code. Keep the demo branch that returns synthetic output: it is
-what these checks exercise. The report lists how many scripts are implemented.
+A script counts as an unimplemented stub while its code contains a string
+starting with `Not implemented` or calls `emit_stub` from `common/stub.py`. Both
+markers and `__main__` entry points are detected from Python syntax, so quoting
+and spacing style do not matter. Once a script has neither marker, it runs only
+with `ISVCTL_DEMO_MODE=1`, so CI never executes real platform code. Keep the demo
+branch that returns synthetic output: it is what these checks exercise. The
+report lists how many scripts are implemented.
 
 ## Execution exclusions
 

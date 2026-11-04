@@ -18,6 +18,7 @@ cluster operations remain the suite's integration responsibility.
 """
 
 import argparse
+import ast
 import json
 import os
 import shlex
@@ -72,10 +73,12 @@ DEFERRED_SCRIPTS = {
 }
 DEFERRED_DOMAINS = {"k8s", "slurm", "common"}
 CLUSTER_CONFIGS = {"k8s", "slurm"}
-# Scaffold stubs report this error, directly or through common/stub.py, when
-# demo mode is off. Scripts without either marker are treated as implemented
-# and are never executed with demo mode off: that would run real platform code.
-STUB_MARKERS = ('"Not implemented', "emit_stub(")
+# Scaffold stubs report a string starting with this error, directly or through
+# common/stub.py's helper, when demo mode is off. Scripts with neither are
+# treated as implemented and never run with demo mode off: that would run real
+# platform code.
+STUB_ERROR = "Not implemented"
+STUB_HELPER = "emit_stub"
 # Pure stubs not wired into the demo configs still get direct CLI coverage
 # when they exist.
 EXTRA_CASES = (
@@ -128,13 +131,35 @@ def deferred(script):
     return script.parts[0] in DEFERRED_DOMAINS or script.as_posix() in DEFERRED_SCRIPTS
 
 
+def parse_script(script):
+    return ast.parse(script.read_bytes(), filename=str(script))
+
+
 def is_stub(script):
-    source = script.read_text(encoding="utf-8")
-    return any(marker in source for marker in STUB_MARKERS)
+    """Detect scaffold stub markers from syntax, independent of quoting style."""
+    for node in ast.walk(parse_script(script)):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith(STUB_ERROR):
+            return True
+        if isinstance(node, ast.Call):
+            func = node.func
+            if (func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)) == STUB_HELPER:
+                return True
+    return False
 
 
 def is_entry_point(script):
-    return 'if __name__ == "__main__":' in script.read_text(encoding="utf-8")
+    """Detect a top-level `if __name__ == "__main__":` guard in any quoting or spacing style."""
+    for node in parse_script(script).body:
+        if not (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)):
+            continue
+        if [type(op) for op in node.test.ops] != [ast.Eq]:
+            continue
+        sides = [node.test.left, *node.test.comparators]
+        names = {side.id for side in sides if isinstance(side, ast.Name)}
+        values = {side.value for side in sides if isinstance(side, ast.Constant)}
+        if names == {"__name__"} and values == {"__main__"}:
+            return True
+    return False
 
 
 def render_args(args, context):
