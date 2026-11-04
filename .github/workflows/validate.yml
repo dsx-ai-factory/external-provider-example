@@ -39,60 +39,78 @@ jobs:
           PROVIDER: ${{ matrix.provider }}
         run: uv run --script tests/test_providers.py --provider "$PROVIDER" --check-default-failure
 
-  # Same scans as ai-cloud-validation's CI, using the shared dsx-github-actions.
+  # Same scan jobs as infra-controller's CI, using the shared dsx-github-actions.
   secret-scan:
-    name: Secret Scan (TruffleHog)
+    name: Secret Scan with TruffleHog
     if: >-
       github.repository_owner == 'dsx-ai-factory' &&
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     runs-on: linux-amd64-cpu4
     timeout-minutes: 30
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: write
+    # PR comments are disabled below and this scan does not upload SARIF, so
+    # TruffleHog inherits the read-only workflow permission.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # Full history for secret scanning
           persist-credentials: false
+          fetch-depth: 0 # Full history for secret scanning
+
+      # Pull requests scan from their merge base, not only the latest push; other
+      # pushes use the push event's range.
+      - name: Compute TruffleHog scan range
+        id: scan-range
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/pull-request/* || "$GITHUB_REF" == refs/tags/* ]]; then
+            bash .github/ci/resolve-secret-scan-range.sh >> "$GITHUB_OUTPUT"
+          else
+            echo "base=$BEFORE" >> "$GITHUB_OUTPUT"
+            echo "head=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run TruffleHog scan
-        uses: dsx-ai-factory/dsx-github-actions/.github/actions/trufflehog-scan@29a2dd8dfd1d9ba54cc5ca756e0a708596fe61a6
+        uses: dsx-ai-factory/dsx-github-actions/.github/actions/trufflehog-scan@9a9ce3a7770a8b53d2726afa920be3276bc3ddd7
         with:
-          # Same arguments as ai-cloud-validation's CI. Lob's key pattern is `test_` +
-          # 35 chars, so its verifier reports long pytest names as verified secrets.
-          extra-args: "--results=verified,unknown --only-verified --exclude-detectors=lob"
-          post-pr-comment: "true"
+          base: ${{ steps.scan-range.outputs.base }}
+          head: ${{ steps.scan-range.outputs.head }}
+          extra-args: "--results=verified,unknown --only-verified"
+          post-pr-comment: "false"
           fail-on-findings: "true"
 
   codeql:
-    name: Security Analysis (CodeQL)
+    name: CodeQL Security Analysis
     if: >-
       github.repository_owner == 'dsx-ai-factory' &&
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     runs-on: linux-amd64-cpu4
-    timeout-minutes: 30
+    timeout-minutes: 20
+    # upload-sarif and post-pr-comment are both false below, so CodeQL only
+    # needs to read the workflow metadata and the source it analyzes.
     permissions:
       actions: read
       contents: read
-      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Run CodeQL scan
-        uses: dsx-ai-factory/dsx-github-actions/.github/actions/codeql-scan@29a2dd8dfd1d9ba54cc5ca756e0a708596fe61a6
+        # Bounded separately from the job so a hang fails this step by name.
+        timeout-minutes: 15
+        uses: dsx-ai-factory/dsx-github-actions/.github/actions/codeql-scan@20dc10dda4fa9f8f0380a47cd9a7800d3da3dcf3
         with:
           languages: python
           build-mode: none
           category: /language:python
-          upload-sarif: "false" # Requires GitHub Advanced Security, which this repository does not have
+          upload-sarif: "false"
+          post-pr-comment: "false"
           fail-on-findings: "true"
           fail-on-severity: "error" # Critical and high only
 
-  # Single required status check, as in ai-cloud-validation. Append new jobs to needs.
+  # Single required status check, like ai-cloud-validation's Pipeline Status and
+  # infra-controller's core-ci-pass. Append new jobs to needs.
   pipeline-status:
     name: Pipeline Status
     if: >-
