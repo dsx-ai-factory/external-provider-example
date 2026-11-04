@@ -20,7 +20,6 @@ cluster operations remain the suite's integration responsibility.
 import argparse
 import json
 import os
-import re
 import shlex
 import subprocess
 import sys
@@ -93,7 +92,6 @@ class StrictChainableUndefined(ChainableUndefined, StrictUndefined):
 TEMPLATES = Environment(undefined=StrictChainableUndefined, autoescape=False)
 TEMPLATES.filters["ternary"] = lambda condition, yes, no="": yes if condition else no
 TEMPLATES.filters["tojson"] = json.dumps
-STEP_REF = re.compile(r"\bsteps\.(\w+)")
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -291,25 +289,18 @@ class ProviderChecks(unittest.TestCase):
                     with self.subTest(provider=provider.name, config=name):
                         data = read_config(provider / "config" / f"{name}.yaml")
                         context = {**DEMO_INPUTS, "env": DEMO_ENV, "steps": {}}
-                        skipped = set()
                         for key, value in data.get("tests", {}).get("settings", {}).items():
                             context[key] = (
                                 TEMPLATES.from_string(value).render(context) if isinstance(value, str) else value
                             )
+                        # The suite never stores output from skip: true steps, so running
+                        # steps only see running-step output. Skipped stubs are still
+                        # exercised, with every earlier stub's output available to them.
+                        exercise_context = {**context, "steps": {}}
                         for group in data["commands"].values():
                             for step in group["steps"]:
                                 with self.subTest(step=step["name"]):
-                                    # Skipped stubs still run below, so their output would
-                                    # otherwise mask a suite-side missing step reference.
-                                    if step.get("skip") is True:
-                                        skipped.add(step["name"])
-                                    else:
-                                        for arg in step.get("args", []):
-                                            refs = set(STEP_REF.findall(str(arg))) & skipped
-                                            self.assertFalse(
-                                                refs and "default(" not in str(arg),
-                                                f"Needs output from skipped step(s) {sorted(refs)}: {arg}",
-                                            )
+                                    is_skipped = step.get("skip") is True
                                     command = shlex.split(step["command"])
                                     if command == ["echo"]:
                                         deferred_steps.add(f"{name}/{step['name']}: inline echo")
@@ -328,9 +319,12 @@ class ProviderChecks(unittest.TestCase):
                                     self.assertFalse(
                                         step.get("env"), "Add explicit synthetic fixtures for step environment"
                                     )
-                                    args = [*command[2:], *render_args(step.get("args", []), context)]
+                                    render_context = exercise_context if is_skipped else context
+                                    args = [*command[2:], *render_args(step.get("args", []), render_context)]
                                     payload = self.run_stub(provider, relative, args, workdir)
-                                    context["steps"][step["name"]] = payload
+                                    exercise_context["steps"][step["name"]] = payload
+                                    if not is_skipped:
+                                        context["steps"][step["name"]] = payload
                                     exercised.add(relative)
                                     executions += 4
                 for relative, args in EXTRA_CASES:
