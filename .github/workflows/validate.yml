@@ -38,3 +38,54 @@ jobs:
         env:
           PROVIDER: ${{ matrix.provider }}
         run: uv run --script tests/test_providers.py --provider "$PROVIDER" --check-default-failure
+
+  # Same scans as ai-cloud-validation's CI, using the shared dsx-github-actions.
+  secret-scan:
+    name: Secret Scan (TruffleHog)
+    if: >-
+      github.repository_owner == 'dsx-ai-factory' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: linux-amd64-cpu4
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Full history for secret scanning
+          persist-credentials: false
+
+      - name: Run TruffleHog scan
+        uses: dsx-ai-factory/dsx-github-actions/.github/actions/trufflehog-scan@29a2dd8dfd1d9ba54cc5ca756e0a708596fe61a6
+        with:
+          extra-args: "--results=verified,unknown"
+          post-pr-comment: "true"
+          fail-on-findings: "true"
+
+  codeql:
+    name: Security Analysis (CodeQL)
+    if: >-
+      github.repository_owner == 'dsx-ai-factory' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: linux-amd64-cpu4
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run CodeQL scan
+        uses: dsx-ai-factory/dsx-github-actions/.github/actions/codeql-scan@29a2dd8dfd1d9ba54cc5ca756e0a708596fe61a6
+        with:
+          languages: python
+          build-mode: none
+          category: /language:python
+          upload-sarif: "false" # Requires GitHub Advanced Security, which this repository does not have
+          fail-on-findings: "true"
+          fail-on-severity: "error" # Critical and high only
