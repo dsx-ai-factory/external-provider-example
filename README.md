@@ -33,6 +33,8 @@ Cluster scripts and suite-owned behavior are excluded; see
 [validation workflow](.github/workflows/validate.yml) runs the same command for
 each provider without installing `ai-cloud-validation`; see
 [CONTRIBUTING](CONTRIBUTING.md#development-and-validation) for how CI is triggered.
+Copies of this repository run it on GitHub-hosted runners instead; see
+[Using this repository as a template](#using-this-repository-as-a-template).
 
 ## Suite integration and releases
 
@@ -98,6 +100,34 @@ Each provider directory (`example/`, `showcase/`) contains:
 - `config/` - YAML wiring: each file imports a suite and points its steps at `scripts/`.
 - `scripts/` - the scaffold scripts, one directory per domain. See
   [`example/scripts/README.md`](example/scripts/README.md) for the script contract.
+
+## Using this repository as a template
+
+Partner repositories can start from a copy of this one. The checks and CI work
+without changes:
+
+- The [GitHub-hosted workflow](.github/workflows/validate-github-hosted.yml) runs
+  the checks on pull requests and pushes to `main` in any repository outside
+  `dsx-ai-factory`.
+- The checks find every top-level directory with `config/` and `scripts/` and
+  accept any subset of the demo configs.
+- Scripts run only in demo mode, so CI never calls your platform; see the
+  [default-failure check](tests/README.md#default-failure-check).
+
+Then:
+
+1. Replace `example/` and `showcase/` with your providers, generated with
+   `isvctl provider scaffold <name>` and copied here.
+2. Replace this README, including the disclaimer at the top. The
+   [provider registry guide](https://github.com/dsx-ai-factory/ai-cloud-validation/blob/main/docs/guides/provider-registry.md)
+   lists what it must contain.
+3. Update `.github/CODEOWNERS` and the contacts in `SECURITY.md`,
+   `CODE_OF_CONDUCT.md`, and `.github/ISSUE_TEMPLATE/`.
+4. Delete `.github/copy-pr-bot.yaml` and `.github/workflows/validate.yml`; they
+   never run outside `dsx-ai-factory`.
+5. Keep the license and copyright notices in files you copy, as Apache-2.0
+   requires.
+6. Register each provider by following the registry guide.
 
 ## Community and security
 

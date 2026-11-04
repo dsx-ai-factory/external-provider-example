@@ -1,7 +1,9 @@
 name: Validate providers
 
-# copy-pr-bot copies vetted PR commits to pull-request/<number>. Manual runs
-# are limited to reviewed main. Suite compatibility is checked by the consumer.
+# NVIDIA-hosted CI for dsx-ai-factory. copy-pr-bot copies vetted PR commits to
+# pull-request/<number>. Manual runs are limited to reviewed main. Suite
+# compatibility is checked by the consumer. Copies of this repository outside
+# dsx-ai-factory skip this workflow and run validate-github-hosted.yml instead.
 on:
   push:
     branches:
@@ -16,7 +18,9 @@ permissions:
 jobs:
   validate:
     name: ${{ matrix.provider }} provider checks
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: >-
+      github.repository_owner == 'dsx-ai-factory' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     runs-on: linux-amd64-cpu4
     timeout-minutes: 10
     strategy:
@@ -33,4 +37,4 @@ jobs:
       - name: Check syntax, local wiring, and stub behavior
         env:
           PROVIDER: ${{ matrix.provider }}
-        run: uv run --script tests/test_providers.py --provider "$PROVIDER"
+        run: uv run --script tests/test_providers.py --provider "$PROVIDER" --check-default-failure

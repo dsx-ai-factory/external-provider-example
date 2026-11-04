@@ -1,0 +1,30 @@
+name: Validate providers (GitHub-hosted)
+
+# For copies of this repository outside dsx-ai-factory, which cannot use
+# NVIDIA's runners or copy-pr-bot. In dsx-ai-factory the job is skipped before
+# a runner is requested, and validate.yml runs instead.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Provider checks
+    if: github.repository_owner != 'dsx-ai-factory'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+
+      - name: Check syntax, local wiring, and stub behavior
+        run: uv run --script tests/test_providers.py
