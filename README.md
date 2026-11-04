@@ -26,29 +26,13 @@ Run from this repository with Python 3.12, Bash, and `uv`:
 uv run --script tests/test_providers.py
 ```
 
-The [validation workflow](.github/workflows/validate.yml) runs separate jobs for
-`example` and `showcase`. Checks cover Python/Bash syntax, duplicate YAML keys,
-local script and manifest paths, and the pure Python stubs in all nine demo
-configs. They render the actual YAML arguments with synthetic inputs and previous
-steps' demo outputs, so missing fields and invalid CLI arguments fail. Selected
-producer fields and demo evidence are checked explicitly. Every pure stub must
-have a config step or a direct CLI fixture; new scripts cannot silently go untested.
-
-Each command runs with demo mode set to `1`, unset, `0`, and `true`; only `1` may
-succeed. This includes pure stubs marked `skip` in the suite configs and both VM
-and bare-metal steps. It does not test capability selection or reproduce the
-suite's import/validation engine. Cluster modules, suite-owned commands, and the
-storage shim API remain excluded from execution. The test output reports covered
-scripts and excluded steps. See [test coverage details](tests/README.md).
-
-Test dependency versions, including transitive dependencies, are pinned in the
-[PEP 723](https://peps.python.org/pep-0723/) inline metadata in
-[`tests/test_providers.py`](tests/test_providers.py).
-
-CI uses NVIDIA's reserved `linux-amd64-cpu4` runners and the pinned `dsx-cds-tools`
-container. It runs on pushes to `main` and branches populated by `copy-pr-bot`.
-Maintainers can also select **Run workflow** on `main`; manual runs targeting other
-refs are skipped. It does not clone or install `ai-cloud-validation`.
+The checks cover script syntax, YAML and local paths, and every pure provider
+stub, run through its configured arguments and earlier steps' demo outputs.
+Cluster scripts and suite-owned behavior are excluded; see
+[test coverage](tests/README.md) for details and dependency updates. The
+[validation workflow](.github/workflows/validate.yml) runs the same command for
+each provider without installing `ai-cloud-validation`; see
+[CONTRIBUTING](CONTRIBUTING.md#development-and-validation) for how CI is triggered.
 
 ## Suite integration and releases
 

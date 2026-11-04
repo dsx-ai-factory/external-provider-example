@@ -13,10 +13,8 @@ uv run --script tests/test_providers.py --provider example
 ```
 
 The script's [PEP 723](https://peps.python.org/pep-0723/) inline metadata selects
-Python 3.12 and pins its dependencies, including transitive dependencies. `uv`
-reads that metadata and manages the script environment. CI uses the same command
-and a separate job for each provider. No separate requirements or lockfile is
-needed.
+Python 3.12 and pins its dependencies; `uv` manages the environment. CI runs the
+same command once per provider.
 
 ## What is checked
 
@@ -25,6 +23,7 @@ needed.
 | Python compilation and `bash -n` | Syntax errors in every provider script |
 | YAML parsing and local paths | Duplicate keys/step names, missing scripts, manifests, or shim modules; paths escaping the provider |
 | Configured CLI execution | Invalid arguments in the provider YAML, missing template inputs, and missing/empty fields from earlier steps |
+| Skipped-step references | A running step that needs output from a `skip: true` step without a `default(...)` fallback |
 | Demo behavior | Invalid JSON, incorrect exit status, missing success flag, selected missing producer fields, or failed demo evidence |
 | Default failure | An unimplemented operation reporting success with demo mode unset, `0`, or `true` |
 | Stub inventory | A new pure Python stub without a configured step or an explicit CLI fixture |
@@ -32,8 +31,10 @@ needed.
 The command checks use `bare_metal`, `control-plane`, `iam`, `vm`,
 `image-registry`, `network`, `observability`, `security`, and `storage` configs.
 They read each local command and its arguments in declaration order. Arguments
-are rendered with strict Jinja undefined handling, synthetic suite-default
-inputs, provider settings, and the actual JSON returned by earlier demo steps.
+are rendered with the suite's `ternary` and `tojson` filters, synthetic
+suite-default inputs, provider settings, and the actual JSON returned by earlier
+demo steps. Unlike the suite, a missing value fails unless the template uses
+`default(...)`; the suite silently drops some of these arguments.
 Each command is then checked independently in all four demo-mode states with
 the same arguments. Failure-mode outputs are never used as fixtures for later
 steps. Subprocesses receive a minimal environment and run in an empty temporary
@@ -66,13 +67,6 @@ integration coverage belongs in the suite that pins this repository's SHA.
 
 Edit the exact versions in the inline metadata in `tests/test_providers.py`,
 including any changed or new transitive dependencies, and rerun the checks for
-both providers. Versions are pinned; distribution hashes are not recorded. The
-suite is not a test dependency.
-
-## Manual CI runs
-
-Maintainers with repository write access can use **Actions → Validate providers
-→ Run workflow** with the `main` branch selected after the dispatch-enabled
-workflow is merged. Other manually selected refs are skipped before a runner is
-allocated. PRs continue through copy-pr-bot; existing approved runs can be rerun
-from their Actions page.
+both providers. Versions are pinned; distribution hashes are not recorded. Do
+not add `ai-cloud-validation` as a dependency: that would recreate the circular
+pin with the suite's provider registry.
