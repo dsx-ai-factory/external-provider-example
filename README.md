@@ -23,18 +23,16 @@ suite release.
 Run from this repository with Python 3.12, Bash, and `uv`:
 
 ```bash
-uv run --python 3.12 --with pyyaml python tests/test_providers.py
+uv run --script tests/test_providers.py
 ```
 
-The [validation workflow](.github/workflows/validate.yml) runs the same checks:
-Python and shell syntax, YAML parsing, local script and manifest paths, and
-representative stubs from both providers in demo and default failure modes.
-CI uses NVIDIA's reserved `linux-amd64-cpu4` runners and the same pinned
-`dsx-cds-tools` container as the suite's CI. It runs on pushes to `main` and
-`pull-request/<number>` branches populated by `copy-pr-bot` after vetting.
-It does not clone or install `ai-cloud-validation`. Cluster scripts are checked
-for syntax only; suite schemas, shared commands, and the storage shim API are
-validated by the consuming suite.
+The checks cover script syntax, YAML and local paths, and every pure provider
+stub, run through its configured arguments and earlier steps' demo outputs.
+Cluster scripts and suite-owned behavior are excluded; see
+[test coverage](tests/README.md) for details and dependency updates. The
+[validation workflow](.github/workflows/validate.yml) runs the same command for
+each provider without installing `ai-cloud-validation`; see
+[CONTRIBUTING](CONTRIBUTING.md#development-and-validation) for how CI is triggered.
 
 ## Suite integration and releases
 

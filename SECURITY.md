@@ -50,7 +50,7 @@ Slurm inventory scripts query existing clusters through local tools such as
 `kubectl`, `sinfo`, and `scontrol`; demo mode does not isolate those tools.
 
 The [CI workflow](.github/workflows/validate.yml) checks syntax, YAML, local paths,
-and representative stub behavior without installing the validation suite. It
+and pure stub behavior using configured arguments without installing the suite. It
 does not execute cluster scripts or the suite's validations. The configs and
 scripts execute with the permissions and environment of the invoking user or CI runner.
 
@@ -70,7 +70,7 @@ scripts execute with the permissions and environment of the invoking user or CI 
   can reveal infrastructure details. Review output before sharing it and use
   `--no-upload` for local example runs to prevent result submission by the suite.
 - **CI code execution:** The workflow installs its check dependencies and runs
-  repository-owned tests and selected provider stubs. Keep the runner
+  repository-owned tests and pure provider stubs. Keep the runner
   disposable, its token permissions minimal, and real cloud credentials out of
   demo jobs.
 

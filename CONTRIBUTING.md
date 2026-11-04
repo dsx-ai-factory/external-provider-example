@@ -39,12 +39,12 @@ Fork this repository and create a branch from `main`. Run the standalone checks
 from this repository; no validation suite checkout is needed:
 
 ```bash
-uv run --python 3.12 --with pyyaml python tests/test_providers.py
+uv run --script tests/test_providers.py
 ```
 
-These checks cover syntax, YAML and local paths, and representative stub success
-and failure behavior. They do not evaluate the suite's schemas or validations.
-For integration testing, follow the [README](README.md#reproducing-the-results)
+Use `--provider example` or `--provider showcase` to run one provider. See
+[test coverage](tests/README.md) for what is checked, what is excluded, and how
+to update the check dependencies. For integration testing, follow the [README](README.md#reproducing-the-results)
 and run commands from the **validation checkout root** with its dependencies
 installed using `uv sync`.
 
@@ -62,9 +62,11 @@ tests its pinned revision instead of your working tree. For other suites, use
 the capability flags listed in the [README](README.md#reproducing-the-results).
 
 The [validation workflow](.github/workflows/validate.yml) runs standalone checks
-on NVIDIA's reserved runners for pushes to `main` and vetted
-`pull-request/<number>` branches created by `copy-pr-bot`. It has no dependency
-on a suite tag, branch, or commit. The suite release process selects and pins this
+on NVIDIA's reserved `linux-amd64-cpu4` runners in the pinned `dsx-cds-tools`
+container, with one job per provider. It runs for pushes to `main` and vetted
+`pull-request/<number>` branches created by `copy-pr-bot`. Maintainers can also
+use **Actions → Validate providers → Run workflow** on `main`; manual runs on
+other refs are skipped. It has no dependency on a suite tag, branch, or commit. The suite release process selects and pins this
 repository's commit in its provider registry and tests compatibility there.
 Kubernetes and Slurm need real clusters and are excluded from demo integration
 runs; storage with `--capability vm` is included. Do not use real credentials for
