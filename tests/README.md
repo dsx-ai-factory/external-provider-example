@@ -1,20 +1,22 @@
 # Standalone provider checks
 
-Run both providers from the repository root:
+Run every provider from the repository root. Any top-level directory with
+`config/` and `scripts/` is a provider, so copies with other provider names work
+unchanged:
 
 ```bash
 uv run --script tests/test_providers.py
 ```
 
-To reproduce one CI job:
+To check one provider:
 
 ```bash
 uv run --script tests/test_providers.py --provider example
 ```
 
 The script's [PEP 723](https://peps.python.org/pep-0723/) inline metadata selects
-Python 3.12 and pins its dependencies; `uv` manages the environment. CI runs the
-same command once per provider.
+Python 3.12 and pins its dependencies; `uv` manages the environment. Both CI
+workflows run this command.
 
 ## What is checked
 
@@ -25,18 +27,19 @@ same command once per provider.
 | Configured CLI execution | Invalid arguments in the provider YAML, missing template inputs, and missing/empty fields from earlier steps |
 | Skipped-step references | A running step that needs output from a `skip: true` step without a `default(...)` fallback |
 | Demo behavior | Invalid JSON, incorrect exit status, missing success flag, selected missing producer fields, or failed demo evidence |
-| Default failure | An unimplemented operation reporting success with demo mode unset, `0`, or `true` |
-| Stub inventory | A new pure Python stub without a configured step or an explicit CLI fixture |
+| Default failure | An unimplemented stub reporting success with demo mode unset, `0`, or `true` |
+| Script inventory | A script with a `__main__` entry point that has neither a config step nor a CLI fixture in `EXTRA_CASES` |
 
-The command checks use `bare_metal`, `control-plane`, `iam`, `vm`,
-`image-registry`, `network`, `observability`, `security`, and `storage` configs.
+The command checks use whichever of the `bare_metal`, `control-plane`, `iam`,
+`vm`, `image-registry`, `network`, `observability`, `security`, and `storage`
+configs a provider has; any other config name except `k8s` and `slurm` fails.
 They read each local command and its arguments in declaration order. Arguments
 are rendered with the suite's `ternary` and `tojson` filters, synthetic
 suite-default inputs, provider settings, and the actual JSON returned by earlier
 demo steps. Unlike the suite, a missing value fails unless the template uses
 `default(...)`; the suite silently drops some of these arguments.
-Each command is then checked independently in all four demo-mode states with
-the same arguments. Failure-mode outputs are never used as fixtures for later
+Each unimplemented stub is then checked independently in all four demo-mode
+states with the same arguments. Failure-mode outputs are never used as fixtures for later
 steps. Subprocesses receive a minimal environment and run in an empty temporary
 directory; this is test isolation, not an OS security sandbox.
 
@@ -45,6 +48,14 @@ has a capability gate. This covers the local VM and bare-metal CLI variants
 without implementing the suite's capability selection. The test runner does
 not import suites, execute validation classes, validate named output schemas,
 or claim compatibility with a suite release.
+
+## Implemented scripts
+
+A script counts as an unimplemented stub while its source contains a
+`"Not implemented` string or calls `emit_stub(` from `common/stub.py`. Once a
+script has neither, it runs only with `ISVCTL_DEMO_MODE=1`, so CI never executes
+real platform code. Keep the demo branch that returns synthetic output: it is
+what these checks exercise. The report lists how many scripts are implemented.
 
 ## Execution exclusions
 
@@ -67,6 +78,6 @@ integration coverage belongs in the suite that pins this repository's SHA.
 
 Edit the exact versions in the inline metadata in `tests/test_providers.py`,
 including any changed or new transitive dependencies, and rerun the checks for
-both providers. Versions are pinned; distribution hashes are not recorded. Do
+all providers. Versions are pinned; distribution hashes are not recorded. Do
 not add `ai-cloud-validation` as a dependency: that would recreate the circular
 pin with the suite's provider registry.

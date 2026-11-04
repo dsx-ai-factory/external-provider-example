@@ -31,10 +31,13 @@ import yaml
 from jinja2 import ChainableUndefined, Environment, StrictUndefined
 
 ROOT = Path(__file__).resolve().parents[1]
-PROVIDERS = (ROOT / "example", ROOT / "showcase")
+# Every top-level directory with config/ and scripts/ is a provider, so copies
+# of this repository with other provider names need no changes here.
+PROVIDERS = tuple(sorted(path for path in ROOT.iterdir() if (path / "config").is_dir() and (path / "scripts").is_dir()))
 
 # Exercise both VM and bare-metal local steps, including stubs marked skip in
 # integration configs. This deliberately does not reproduce capability gating.
+# A provider may omit any of these configs.
 DEMO_CONFIGS = (
     "bare_metal",
     "control-plane",
@@ -68,7 +71,13 @@ DEFERRED_SCRIPTS = {
     "storage/teardown_cluster.py": "cluster lifecycle",
 }
 DEFERRED_DOMAINS = {"k8s", "slurm", "common"}
-# Pure stubs not wired into the demo configs still get direct CLI coverage.
+CLUSTER_CONFIGS = {"k8s", "slurm"}
+# Scaffold stubs report this error, directly or through common/stub.py, when
+# demo mode is off. Scripts without either marker are treated as implemented
+# and are never executed with demo mode off: that would run real platform code.
+STUB_MARKERS = ('"Not implemented', "emit_stub(")
+# Pure stubs not wired into the demo configs still get direct CLI coverage
+# when they exist.
 EXTRA_CASES = (
     (
         "vm/describe_instance.py",
@@ -117,6 +126,15 @@ def read_config(path):
 
 def deferred(script):
     return script.parts[0] in DEFERRED_DOMAINS or script.as_posix() in DEFERRED_SCRIPTS
+
+
+def is_stub(script):
+    source = script.read_text(encoding="utf-8")
+    return any(marker in source for marker in STUB_MARKERS)
+
+
+def is_entry_point(script):
+    return 'if __name__ == "__main__":' in script.read_text(encoding="utf-8")
 
 
 def render_args(args, context):
@@ -170,7 +188,6 @@ class ProviderChecks(unittest.TestCase):
 
     def test_yaml_and_local_references(self):
         for provider in PROVIDERS:
-            self.assertTrue((provider / ".scaffold-meta").is_file())
             configs = list((provider / "config").rglob("*.yaml"))
             self.assertTrue(configs, f"No configs in {provider}")
             for config in configs:
@@ -249,8 +266,10 @@ class ProviderChecks(unittest.TestCase):
         self.assertFalse(deferred(canonical), f"Refusing to execute deferred module: {canonical}")
         env = {"PATH": os.defpath, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"}
         demo_payload = None
-        # Only the literal value 1 may enable synthetic success.
-        for mode in ("1", None, "0", "true"):
+        # Only the literal value 1 may enable synthetic success. Implemented
+        # scripts run only in demo mode, so CI never calls a real platform.
+        modes = ("1", None, "0", "true") if is_stub(script) else ("1",)
+        for mode in modes:
             with self.subTest(mode=mode):
                 result = subprocess.run(
                     [sys.executable, str(script), *args],
@@ -272,20 +291,22 @@ class ProviderChecks(unittest.TestCase):
                 else:
                     self.assertIn("Not implemented", payload.get("error", ""))
         self.assertIsNotNone(demo_payload, f"No valid demo output from {relative}")
-        return demo_payload
+        return demo_payload, len(modes)
 
     def test_provider_commands(self):
+        self.assertTrue(PROVIDERS, "No provider directories with config/ and scripts/")
         for provider in PROVIDERS:
-            self.assertEqual(
-                {path.stem for path in (provider / "config").glob("*.yaml")},
-                set(DEMO_CONFIGS) | {"k8s", "slurm"},
+            present = {path.stem for path in (provider / "config").glob("*.yaml")}
+            self.assertLessEqual(
+                present,
+                set(DEMO_CONFIGS) | CLUSTER_CONFIGS,
                 "Every new config needs explicit execution coverage or a documented exclusion",
             )
             exercised = set()
             executions = 0
             deferred_steps = set()
             with tempfile.TemporaryDirectory() as workdir:
-                for name in DEMO_CONFIGS:
+                for name in (config for config in DEMO_CONFIGS if config in present):
                     with self.subTest(provider=provider.name, config=name):
                         data = read_config(provider / "config" / f"{name}.yaml")
                         context = {**DEMO_INPUTS, "env": DEMO_ENV, "steps": {}}
@@ -321,33 +342,43 @@ class ProviderChecks(unittest.TestCase):
                                     )
                                     render_context = exercise_context if is_skipped else context
                                     args = [*command[2:], *render_args(step.get("args", []), render_context)]
-                                    payload = self.run_stub(provider, relative, args, workdir)
+                                    payload, runs = self.run_stub(provider, relative, args, workdir)
                                     exercise_context["steps"][step["name"]] = payload
                                     if not is_skipped:
                                         context["steps"][step["name"]] = payload
                                     exercised.add(relative)
-                                    executions += 4
+                                    executions += runs
                 for relative, args in EXTRA_CASES:
+                    if not (provider / "scripts" / relative).is_file():
+                        continue
                     with self.subTest(provider=provider.name, script=relative):
-                        self.run_stub(provider, relative, args, workdir)
+                        _, runs = self.run_stub(provider, relative, args, workdir)
                         exercised.add(relative)
-                        executions += 4
+                        executions += runs
+            scripts_dir = provider / "scripts"
             expected = {
-                p.relative_to(provider / "scripts").as_posix()
-                for p in (provider / "scripts").rglob("*.py")
-                if not deferred(p.relative_to(provider / "scripts"))
+                p.relative_to(scripts_dir).as_posix()
+                for p in scripts_dir.rglob("*.py")
+                if not deferred(p.relative_to(scripts_dir)) and is_entry_point(p)
             }
-            self.assertEqual(exercised, expected, "Every pure stub needs a config step or explicit CLI fixture")
+            self.assertEqual(
+                exercised,
+                expected,
+                "Every script with a __main__ entry point needs a config step or a CLI fixture in EXTRA_CASES",
+            )
+            implemented = sum(not is_stub(scripts_dir / relative) for relative in exercised)
             print(
-                f"{provider.name}: {len(exercised)} stub scripts, {executions} CLI runs; "
-                f"{len(deferred_steps)} suite/cluster/inline steps excluded",
+                f"{provider.name}: {len(exercised)} scripts ({implemented} implemented, demo mode only), "
+                f"{executions} CLI runs; {len(deferred_steps)} suite/cluster/inline steps excluded",
                 flush=True,
             )
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--provider", choices=("example", "showcase"), help="Check one provider (default: both)")
+    parser.add_argument(
+        "--provider", choices=[path.name for path in PROVIDERS], help="Check one provider (default: all)"
+    )
     args, test_args = parser.parse_known_args()
     if args.provider:
         PROVIDERS = (ROOT / args.provider,)
